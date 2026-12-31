@@ -45,6 +45,9 @@ export type Instruction = { line: number } & (
 
 export type Program = readonly Instruction[];
 
+/** CALL 한 번의 기록. 복귀 주소 자체는 스택의 slot번 칸에 있다. */
+export type CallFrame = { slot: number; from: number; to: number };
+
 export type CpuState = {
   readonly registers: Readonly<Record<RegisterName, number>>;
   readonly memory: readonly number[];
@@ -54,6 +57,11 @@ export type CpuState = {
   readonly zero: boolean;
   readonly carry: boolean;
   readonly halted: boolean;
+  /**
+   * 아직 돌아오지 않은 CALL. 맨 뒤가 가장 최근이다.
+   * 실제 CPU는 스택의 값이 복귀 주소인지 PUSH한 값인지 구분하지 못한다. 화면에서 알려 주려고 따로 적어 둔다.
+   */
+  readonly calls: readonly CallFrame[];
 };
 
 export type CpuError = { line: number | null; message: string };

@@ -8,7 +8,7 @@ import type { Change } from "./simulator";
  * 숫자를 소리 내어 읽었을 때 받침으로 끝나는지 본다.
  * 0(영, 십, 백), 1(일), 3(삼), 6(육), 7(칠), 8(팔)이 받침으로 끝난다.
  */
-function pick(value: number, withFinal: string, withoutFinal: string): string {
+export function pick(value: number, withFinal: string, withoutFinal: string): string {
   return value + (/[013678]$/.test(String(value)) ? withFinal : withoutFinal);
 }
 const subject = (value: number) => pick(value, "이", "가");
@@ -69,10 +69,13 @@ export function explainStep(
       return `${pair.left} × ${pair.right} = ${pair.result}. 상위 바이트 R1은 ${pair.high}, 하위 바이트 R0은 ${pair.low}입니다. 곱이 ${instruction.op === "IMUL" ? "부호 있는" : "부호 없는"} 8비트 범위${pair.carry ? "를 넘어 CF가 1입니다." : "에 들어 CF가 0입니다."}`;
     }
     case "CALL":
-      return `복귀할 PC ${object(before.pc + 1)} 스택 ${after.sp}번 칸에 저장하고 ${lineOf(program, after.pc)}행(${instruction.label})으로 이동했습니다.`;
+      return `복귀 주소 ${object(before.pc + 1)} 스택 ${after.sp}번 칸에 저장하고 ${lineOf(program, after.pc)}행(${instruction.label})으로 이동했습니다.`;
     case "RET": {
       const cleanup = instruction.bytes ? `인수 ${instruction.bytes}바이트를 정리한 뒤 ` : "";
-      return `스택 ${before.sp}번 칸에서 복귀 PC ${object(after.pc)} 꺼냈습니다. ${cleanup}${after.halted ? "실행을 마쳤습니다." : `${lineOf(program, after.pc)}행으로 돌아왔습니다.`}`;
+      if (before.calls.at(-1)?.slot !== before.sp) {
+        return `스택 ${before.sp}번 칸의 ${object(after.pc)} PC에 넣었습니다. CALL이 저장한 복귀 주소가 아니므로 PUSH와 POP의 짝을 확인하세요.`;
+      }
+      return `스택 ${before.sp}번 칸에서 복귀 주소 ${object(after.pc)} 꺼냈습니다. ${cleanup}${after.halted ? "실행을 마쳤습니다." : `${lineOf(program, after.pc)}행으로 돌아왔습니다.`}`;
     }
     case "JZ":
     case "JC":

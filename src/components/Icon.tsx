@@ -22,6 +22,8 @@ const paths = {
   check: "m4 12 5 5L20 6",
   close: "M6 6l12 12M18 6 6 18",
   target: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z",
+  calculator: "M5 2h14v20H5zM8 6h8v4H8zM8.5 14h.01M12 14h.01M15.5 14h.01M8.5 18h.01M12 18h.01M15.5 18h.01",
+  call: "M4 4v9a4 4 0 0 0 4 4h11m-4-4 4 4-4 4M9 4h11M9 9h7",
   copy: "M9 8h11v13H9zM5 16H3V3h12v2",
 };
 

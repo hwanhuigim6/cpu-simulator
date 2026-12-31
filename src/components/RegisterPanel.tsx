@@ -1,11 +1,20 @@
 import { REGISTER_NAMES, type CpuState } from "@/lib/cpu/types";
 import { signedByte } from "@/lib/cpu/state";
+import type { FlagReport } from "@/lib/flags";
 import { Icon } from "./Icon";
 
 const PLACE_VALUES = [128, 64, 32, 16, 8, 4, 2, 1];
-type Props = { cpu: CpuState; before: CpuState | null; motionId: number };
+type Props = {
+  cpu: CpuState;
+  before: CpuState | null;
+  motionId: number;
+  /** 방금 실행한 명령의 플래그 설명. 아직 실행하지 않았으면 null */
+  flags: FlagReport | null;
+  /** 값을 계산기로 보낸다. */
+  onInspect: (value: number) => void;
+};
 
-export function RegisterPanel({ cpu, before, motionId }: Props) {
+export function RegisterPanel({ cpu, before, motionId, flags, onInspect }: Props) {
   return (
     <section className="panel registers" aria-labelledby="registers-title">
       <div className="section-title">
@@ -34,13 +43,15 @@ export function RegisterPanel({ cpu, before, motionId }: Props) {
                 ))}
               </div>
               <span className="sr-only">2진수 {value.toString(2).padStart(8, "0")}, 10진수 </span>
-              <span className="decimal" title={`부호 있는 값 ${signedByte(value)}`}>
+              <button type="button" className="decimal" onClick={() => onInspect(value)}
+                title={`${name}의 진수 변환 보기 · 부호 있는 값 ${signedByte(value)}`}>
                 {value !== old && <s><span className="sr-only">이전 값 </span>{old}</s>}
                 <strong data-spot={`register-${name}`}>
                   {value !== old && <PenCircle key={motionId} isDrawn={motionId > 0} />}
                   {value}
                 </strong>
-              </span>
+                <span className="sr-only">, 진수 변환 보기</span>
+              </button>
             </div>
           );
         })}
@@ -51,7 +62,18 @@ export function RegisterPanel({ cpu, before, motionId }: Props) {
         <Special name="Z" label="제로" value={Number(cpu.zero)} old={before && Number(before.zero)} />
         <Special name="CF" label="캐리" value={Number(cpu.carry)} old={before && Number(before.carry)} />
       </dl>
+      <FlagNote flags={flags} />
     </section>
+  );
+}
+
+function FlagNote({ flags }: { flags: FlagReport | null }) {
+  return (
+    <div className="flag-note">
+      {flags === null ? <p>명령을 실행하면 Z와 CF가 왜 그 값인지 여기에 나옵니다.</p>
+        : "note" in flags ? <p>{flags.note}</p>
+        : <><p><b>Z</b>{flags.zero}</p><p><b>CF</b>{flags.carry}</p></>}
+    </div>
   );
 }
 

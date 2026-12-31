@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./workspace.css";
+@import "./tools.css";
 
 /*
  * 밝은 화면은 교과서(흰 종이, 형광펜, 빨간 펜), 어두운 화면은 검은 코드 편집기다.

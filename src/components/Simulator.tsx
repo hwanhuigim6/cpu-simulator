@@ -1,11 +1,16 @@
 "use client";
 
+import { useRef } from "react";
 import { EXAMPLES, findExample } from "@/examples/programs";
 import { useFlight } from "@/hooks/useFlight";
 import { useSimulator } from "@/hooks/useSimulator";
 import { useProgram } from "@/hooks/useProgram";
+import { usesCall } from "@/lib/calls";
 import { noteStep } from "@/lib/explain";
+import { explainFlags } from "@/lib/flags";
 import { getFlight } from "@/lib/flight";
+import { Calculator, type CalculatorHandle } from "./Calculator";
+import { CallPanel } from "./CallPanel";
 import { CodeEditor } from "./CodeEditor";
 import { ControlBar } from "./ControlBar";
 import { HistoryPanel } from "./HistoryPanel";
@@ -27,12 +32,21 @@ export function Simulator() {
   const { code, parsed, cpu, running, runtimeError, motionId, stepCount, history } = simulator;
   const { openCode, share, offline, notice, setNotice } = useProgram(code, controls.edit);
   const example = findExample(code);
+  const calculator = useRef<CalculatorHandle>(null);
+  const program = parsed.ok ? parsed.program : [];
+  const hasCall = usesCall(code);
   const errors = !parsed.ok ? parsed.errors : runtimeError ? [runtimeError] : [];
   const status = errors.length ? "오류" : cpu.halted ? "실행 완료"
     : running ? "실행 중" : stepCount ? "일시 정지" : "준비";
   const op = lastStep?.instruction.op;
   const changed = change?.kind === "memory" ? change.address : null;
   useFlight(motionId, lastStep && getFlight(lastStep.instruction, lastStep.before, cpu));
+
+  /** 계산기가 화면을 가리는 동안 프로그램이 저 혼자 진행되지 않게 멈춘다. */
+  function openCalculator(value?: number) {
+    controls.stop();
+    calculator.current?.open(value);
+  }
 
   return (
     <>
@@ -43,6 +57,10 @@ export function Simulator() {
             <h1>8비트 CPU 시뮬레이터</h1>
           </div>
           <div className="utilities">
+            <button type="button" className="btn tool-button" aria-haspopup="dialog" aria-label="계산기"
+              onClick={() => openCalculator()}>
+              <Icon name="calculator" size={19} /><span>계산기</span>
+            </button>
             <button type="button" className="btn share-button" onClick={share} disabled={offline && !code.trim()}
               aria-label={offline ? "코드 복사" : "코드 공유"}>
               <Icon name={offline ? "copy" : "share"} size={19} />
@@ -53,6 +71,7 @@ export function Simulator() {
         </div>
       </header>
       <NoticeBar notice={notice} onClose={() => setNotice(null)} />
+      <Calculator ref={calculator} />
       <main className="shell">
         <div className="workspace-bar">
           <Lessons example={example} onChoose={openCode} onPause={controls.stop} />
@@ -72,19 +91,23 @@ export function Simulator() {
             </div>
             <CodeEditor code={code} nextLine={runtimeError ? null : nextLine}
               lastLine={lastStep?.instruction.line ?? null}
-              lastNote={lastStep && parsed.ok ? noteStep(lastStep.instruction, lastStep.before, cpu, change, parsed.program) : ""}
+              lastNote={lastStep ? noteStep(lastStep.instruction, lastStep.before, cpu, change, program) : ""}
               errorLines={errors.flatMap((error) => error.line ?? [])}
+              addresses={hasCall ? new Map(program.map(({ line }, address) => [line, address])) : null}
+              returnLines={cpu.calls.flatMap(({ slot }) => program[cpu.memory[slot]]?.line ?? [])}
               describedBy={GUIDE_ID} onChange={(next) => { controls.edit(next); setNotice(null); }} />
             <section id={GUIDE_ID} className="guide" aria-label="실행 설명" aria-live={running ? "off" : "polite"}>
               <StepGuide simulator={simulator} />
             </section>
           </section>
-          <RegisterPanel cpu={cpu} before={lastStep?.before ?? null} motionId={motionId} />
+          <RegisterPanel cpu={cpu} before={lastStep?.before ?? null} motionId={motionId}
+            flags={lastStep && explainFlags(lastStep.instruction, lastStep.before)} onInspect={openCalculator} />
           <div className="insights">
             {example && <Prediction key={example.id} example={example} />}
             <HistoryPanel simulator={simulator} onRestore={controls.restore} />
           </div>
           <div className="data-area">
+            {hasCall && <CallPanel code={code} program={program} cpu={cpu} />}
             {example && <LessonMemory example={example} cpu={cpu} changed={changed} />}
             <div className="panel storage">
               <MemoryPanel memory={cpu.memory} sp={cpu.sp} changed={changed} motionId={changed === null ? 0 : motionId} />

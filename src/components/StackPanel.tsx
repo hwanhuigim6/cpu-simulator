@@ -5,6 +5,7 @@ import { Icon } from "./Icon";
 export function StackPanel({ cpu, isPushed }: { cpu: CpuState; isPushed: boolean }) {
   // 스택이 길어져도 SP가 가리키는 칸부터 표시한다.
   const values = cpu.memory.slice(cpu.sp);
+  const returns = new Set(cpu.calls.map(({ slot }) => slot));
   return (
     <section className="stack" aria-labelledby="stack-title">
       <div className="section-title">
@@ -22,7 +23,10 @@ export function StackPanel({ cpu, isPushed }: { cpu: CpuState; isPushed: boolean
             {values.map((value, index) => (
               <li key={cpu.sp + index} data-spot={`stack-${cpu.sp + index}`}
                 className={isPushed && index === 0 ? "motion-safe:animate-drop" : ""}>
-                <span>{index === 0 && <b>SP</b>} {cpu.sp + index}</span>
+                <span>
+                  {index === 0 && <b>SP</b>} {cpu.sp + index}
+                  {returns.has(cpu.sp + index) && <em>복귀 주소</em>}
+                </span>
                 <strong>{value}</strong>
               </li>
             ))}

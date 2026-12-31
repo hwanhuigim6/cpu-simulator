@@ -5,11 +5,14 @@ import { EXAMPLES } from "@/examples/programs";
 import { loadSimulator, simulatorReducer, getLastStep } from "@/lib/simulator";
 import { recentSteps, traceShift } from "@/lib/trace";
 import { decodeShare, encodeShare } from "@/lib/share";
+import { BaseConverter, FlagCalculator } from "./Calculator";
+import { CallPanel } from "./CallPanel";
 import { ControlBar } from "./ControlBar";
 import { HistoryPanel } from "./HistoryPanel";
 import { LessonMemory } from "./ConceptNotes";
 import { Prediction } from "./Lessons";
 import { Simulator } from "./Simulator";
+import { StackPanel } from "./StackPanel";
 import { StepGuide } from "./StepGuide";
 
 function exampleById(id: string) {
@@ -22,6 +25,30 @@ function play(code: string, count = 200) {
   const start = simulatorReducer(loadSimulator(code), { type: "run" });
   return simulatorReducer(start, { type: "tick", count, animate: false });
 }
+
+describe("계산기와 호출 흐름", () => {
+  it("모든 바이트의 변환 과정과 플래그 계산을 빈틈없이 그린다", () => {
+    for (let value = 0; value < 256; value += 1) {
+      const html = render(h(BaseConverter, { value, onChange: () => {} }));
+      expect(html).not.toMatch(/undefined|NaN/);
+      expect(html).toContain(value.toString(2).padStart(8, "0"));
+    }
+    const html = render(h(FlagCalculator));
+    expect(html).toContain("200 + 100 = 300");
+    expect(html).toContain("OF");
+  });
+
+  it("CALL이 있는 실습에서만 주소를 그린다", () => {
+    const { code } = exampleById("nested");
+    const { parsed, cpu } = play(code, 6);
+    if (!parsed.ok) throw Error("실행할 수 없는 예제");
+    const html = render(h(CallPanel, { code, program: parsed.program, cpu }));
+    expect(html).toContain("8행 POP R2");
+    expect(html).toContain("쌓인 호출 2개");
+    expect(render(h(StackPanel, { cpu, isPushed: false })).match(/복귀 주소/g)).toHaveLength(2);
+    expect(render(h(Simulator))).not.toContain("호출 흐름");
+  });
+});
 
 describe("화면과 명령 연결", () => {
   it("첫 화면에 코드, 다음 줄, 레지스터 4개, 플래그와 256칸이 표시된다", () => {

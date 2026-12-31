@@ -20,6 +20,7 @@ export function createInitialState(): CpuState {
     zero: false,
     carry: false,
     halted: false,
+    calls: [],
   };
 }
 

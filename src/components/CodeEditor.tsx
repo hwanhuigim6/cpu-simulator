@@ -23,6 +23,10 @@ type Props = {
   lastNote: string;
   errorLines: number[];
   describedBy: string;
+  /** 행 번호로 찾는 명령의 주소. null이면 주소 열을 그리지 않는다. */
+  addresses: ReadonlyMap<number, number> | null;
+  /** 아직 돌아오지 않은 CALL이 돌아올 행 */
+  returnLines: readonly number[];
   onChange: (code: string) => void;
 };
 
@@ -32,7 +36,7 @@ type Props = {
  * 두 층의 글자 위치가 같아야 하므로, 앞뒤 글자에 따라 간격이 달라지는 커닝과 합자를 끈다.
  */
 export function CodeEditor(props: Props) {
-  const { code, nextLine, lastLine, lastNote, errorLines, describedBy, onChange } = props;
+  const { code, nextLine, lastLine, lastNote, errorLines, describedBy, addresses, returnLines, onChange } = props;
   const boxRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -57,10 +61,11 @@ export function CodeEditor(props: Props) {
   return (
     <div ref={boxRef} className="editor">
       <div className="flex min-w-full w-max">
-        <div aria-hidden className="gutter">
+        <div aria-hidden className={`gutter ${addresses ? "with-address" : ""}`}>
           {lines.map((_, index) => (
             <div key={index} className={index + 1 === nextLine ? "active" : ""}>
               {index + 1}
+              {addresses && <span>{addresses.get(index + 1)}</span>}
             </div>
           ))}
         </div>
@@ -77,6 +82,7 @@ export function CodeEditor(props: Props) {
                   text={text}
                   isNext={line === nextLine}
                   isError={isError}
+                  isReturn={returnLines.includes(line)}
                   note={isError ? "오류" : line === lastLine ? lastNote : ""}
                 />
               );
@@ -102,10 +108,10 @@ export function CodeEditor(props: Props) {
   );
 }
 
-type LineProps = { line: number; text: string; isNext: boolean; isError: boolean; note: string };
+type LineProps = { line: number; text: string; isNext: boolean; isError: boolean; isReturn: boolean; note: string };
 
 /** 자동 실행 중에는 1초에 여러 번 다시 그린다. 달라진 행만 그리도록 memo로 감싼다. */
-const Line = memo(function Line({ line, text, isNext, isError, note }: LineProps) {
+const Line = memo(function Line({ line, text, isNext, isError, isReturn, note }: LineProps) {
   return (
     <div data-row={line} className={`code-line ${isNext ? "active" : ""}`}>
       <span
@@ -118,6 +124,7 @@ const Line = memo(function Line({ line, text, isNext, isError, note }: LineProps
           </span>
         ))}
       </span>
+      {isReturn && <span className="return-tag">돌아올 곳</span>}
       {isNext && <span className="next-tag">다음 줄</span>}
       {note !== "" && (
         // 코드가 길어 가로로 밀어 보는 중에도 메모는 오른쪽 끝에 남는다.
