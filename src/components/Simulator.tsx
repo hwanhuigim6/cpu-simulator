@@ -1,0 +1,99 @@
+"use client";
+
+import { EXAMPLES, findExample } from "@/examples/programs";
+import { useFlight } from "@/hooks/useFlight";
+import { useSimulator } from "@/hooks/useSimulator";
+import { useProgram } from "@/hooks/useProgram";
+import { noteStep } from "@/lib/explain";
+import { getFlight } from "@/lib/flight";
+import { CodeEditor } from "./CodeEditor";
+import { ControlBar } from "./ControlBar";
+import { HistoryPanel } from "./HistoryPanel";
+import { Icon } from "./Icon";
+import { LessonMemory } from "./ConceptNotes";
+import { Lessons, Prediction } from "./Lessons";
+import { MemoryPanel } from "./MemoryPanel";
+import { NoticeBar } from "./NoticeBar";
+import { RegisterPanel } from "./RegisterPanel";
+import { StackPanel } from "./StackPanel";
+import { StepGuide } from "./StepGuide";
+import { ThemeToggle } from "./ThemeToggle";
+
+const GUIDE_ID = "code-guide";
+
+export function Simulator() {
+  const controls = useSimulator(EXAMPLES[0].code);
+  const { simulator, nextLine, lastStep, change } = controls;
+  const { code, parsed, cpu, running, runtimeError, motionId, stepCount, history } = simulator;
+  const { openCode, share, offline, notice, setNotice } = useProgram(code, controls.edit);
+  const example = findExample(code);
+  const errors = !parsed.ok ? parsed.errors : runtimeError ? [runtimeError] : [];
+  const status = errors.length ? "오류" : cpu.halted ? "실행 완료"
+    : running ? "실행 중" : stepCount ? "일시 정지" : "준비";
+  const op = lastStep?.instruction.op;
+  const changed = change?.kind === "memory" ? change.address : null;
+  useFlight(motionId, lastStep && getFlight(lastStep.instruction, lastStep.before, cpu));
+
+  return (
+    <>
+      <header className="app-header">
+        <div className="shell">
+          <div className="brand">
+            <span className="brand-icon"><Icon name="cpu" size={24} /></span>
+            <h1>8비트 CPU 시뮬레이터</h1>
+          </div>
+          <div className="utilities">
+            <button type="button" className="btn share-button" onClick={share} disabled={offline && !code.trim()}
+              aria-label={offline ? "코드 복사" : "코드 공유"}>
+              <Icon name={offline ? "copy" : "share"} size={19} />
+              <span>{offline ? "코드 복사" : "코드 공유"}</span>
+            </button>
+            <ThemeToggle />
+          </div>
+        </div>
+      </header>
+      <NoticeBar notice={notice} onClose={() => setNotice(null)} />
+      <main className="shell">
+        <div className="workspace-bar">
+          <Lessons example={example} onChoose={openCode} onPause={controls.stop} />
+          <ControlBar
+            canStep={controls.canStep} canUndo={history.length > 0} running={running}
+            speed={controls.speed} setSpeed={controls.setSpeed} onStep={controls.step}
+            onUndo={controls.undo} onRun={controls.run} onStop={controls.stop} onReset={controls.reset} />
+        </div>
+        <div className="workspace-grid">
+          <section className="panel source" aria-labelledby="source-title">
+            <div className="section-title">
+              <h2 id="source-title"><Icon name="code" size={21} />어셈블리 코드</h2>
+              <div className="step-count">
+                <span className={`status ${errors.length ? "problem" : ""}`}>{status}</span>
+                <span>{stepCount.toLocaleString("ko-KR")}단계</span>
+              </div>
+            </div>
+            <CodeEditor code={code} nextLine={runtimeError ? null : nextLine}
+              lastLine={lastStep?.instruction.line ?? null}
+              lastNote={lastStep && parsed.ok ? noteStep(lastStep.instruction, lastStep.before, cpu, change, parsed.program) : ""}
+              errorLines={errors.flatMap((error) => error.line ?? [])}
+              describedBy={GUIDE_ID} onChange={(next) => { controls.edit(next); setNotice(null); }} />
+            <section id={GUIDE_ID} className="guide" aria-label="실행 설명" aria-live={running ? "off" : "polite"}>
+              <StepGuide simulator={simulator} />
+            </section>
+          </section>
+          <RegisterPanel cpu={cpu} before={lastStep?.before ?? null} motionId={motionId} />
+          <div className="insights">
+            {example && <Prediction key={example.id} example={example} />}
+            <HistoryPanel simulator={simulator} onRestore={controls.restore} />
+          </div>
+          <div className="data-area">
+            {example && <LessonMemory example={example} cpu={cpu} changed={changed} />}
+            <div className="panel storage">
+              <MemoryPanel memory={cpu.memory} sp={cpu.sp} changed={changed} motionId={changed === null ? 0 : motionId} />
+              <StackPanel cpu={cpu} isPushed={motionId > 0 && (op === "PUSH" || op === "CALL")} />
+            </div>
+          </div>
+        </div>
+        <footer>학습용 8비트 CPU · R0~R3과 메모리는 0~255의 10진수로 입력합니다. 실제 x86 명령을 이 CPU에 맞게 단순화했습니다.</footer>
+      </main>
+    </>
+  );
+}

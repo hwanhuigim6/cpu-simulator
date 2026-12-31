@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@import "./workspace.css";
+
+/*
+ * 밝은 화면은 교과서(흰 종이, 형광펜, 빨간 펜), 어두운 화면은 검은 코드 편집기다.
+ * light-dark(밝은 값, 어두운 값)은 color-scheme을 보고 하나를 고른다.
+ */
+:root {
+  color-scheme: light dark;
+
+  --canvas: light-dark(#f3f6f8, #101317);
+  --soft: light-dark(#f7f9fb, #1c2229);
+  --subtle: light-dark(#ecf0f3, #323a44);
+  --ghost: light-dark(#8693a0, #a1abba);
+  --lit-border: light-dark(#9dd7c3, #4377a6);
+  --shadow: light-dark(#162d4610, #00000033);
+  --dim: light-dark(#0f243462, #080a10a8);
+  --marker-ink: light-dark(#765600, #ffe077);
+  --line-height: 36px;
+  --paper: light-dark(#ffffff, #171c22);
+  --ink: light-dark(#182637, #e4e9ef);
+  --muted: light-dark(#5c6c7d, #a9b6c7);
+  --accent: light-dark(#006c58, #78c4ff);
+  --rule: light-dark(#dce3e9, #34404d);
+  --grid: light-dark(#d9e2e9, #384553);
+  --frame: light-dark(#1b2a33, #8c8c8c);
+  --control: light-dark(#cdd8df, #465563);
+  --button: light-dark(#007963, #116aa6);
+  --on-button: light-dark(#ffffff, #ffffff);
+  --marker: light-dark(#fff4bf, #ffe45c1f);
+  --marker-edge: light-dark(#f5bf34, #d9bd3f);
+  --pen: light-dark(#c4302b, #ff8f7d);
+  --tint: light-dark(#e2f5ee, #20394f);
+  --selection: light-dark(#0a6b5740, #6cb6f559);
+
+  /* 코드 줄에만 쓰는 색. 형광펜 위에서도 읽혀야 한다. */
+  --code-op: light-dark(#0a3fb5, #6cb6f5);
+  --code-register: light-dark(#7a1f8f, #d9a3ee);
+  --code-number: light-dark(#0b5a3c, #b5cea8);
+  --code-label: light-dark(#8a4300, #f0c674);
+  --code-comment: light-dark(#586e65, #99c982);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-rule: var(--rule);
+  --color-grid: var(--grid);
+  --color-frame: var(--frame);
+  --color-control: var(--control);
+  --color-button: var(--button);
+  --color-on-button: var(--on-button);
+  --color-marker: var(--marker);
+  --color-marker-edge: var(--marker-edge);
+  --color-pen: var(--pen);
+  --color-tint: var(--tint);
+  --color-selection: var(--selection);
+  --color-code-op: var(--code-op);
+  --color-code-register: var(--code-register);
+  --color-code-number: var(--code-number);
+  --color-code-label: var(--code-label);
+  --color-code-comment: var(--code-comment);
+
+  /* 모든 글자에 맑은 고딕을 쓴다. 뒤의 글꼴은 맑은 고딕이 없는 Mac과 휴대폰에서 쓰인다. */
+  --font-sans: "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif;
+}
+
+/*
+ * 방금 바뀐 곳을 잠깐 보여 주는 움직임.
+ * 끝난 모습이 원래 모습이라서, 중간에 끊기거나 움직임 줄이기를 켜도 결과는 똑같이 보인다.
+ */
+@theme {
+  --animate-draw: draw 350ms ease-out;
+  --animate-flash: flash 500ms ease-out;
+  --animate-drop: drop 250ms ease-out;
+
+  @keyframes draw {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+
+  @keyframes flash {
+    from {
+      background-color: var(--pen);
+    }
+  }
+
+  @keyframes drop {
+    from {
+      transform: translateY(-1rem);
+      opacity: 0;
+    }
+  }
+}

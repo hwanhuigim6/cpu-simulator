@@ -1,0 +1,363 @@
+/* 스크롤바 자리를 늘 비워 둔다. 실습 길이에 따라 스크롤바가 생기고 사라져도 화면이 옆으로 밀리지 않는다. */
+html { scrollbar-gutter: stable; }
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  letter-spacing: -.02em;
+}
+button, select, summary { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; opacity: .44; }
+button, a, input, select, summary { outline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); }
+button, h1, h2, h3 { letter-spacing: -.03em; }
+svg { flex-shrink: 0; }
+:where(.shell) { width: min(1320px, 94%); margin-inline: auto; }
+.app-header { background: var(--paper); border-bottom: 1px solid var(--rule); }
+.app-header .shell, .workspace-bar, .section-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.brand, .utilities, .btn, .lesson-title, .lesson-switch, .concept, .controls, .lesson-nav, .button-group,
+.section-title h2, .step-count, .status, .bit-legend, .first-tip, .next-up, .hint-button {
+  display: flex; align-items: center; gap: 8px;
+}
+.app-header .shell { min-height: 70px; }
+.brand { gap: 12px; }
+.brand-icon {
+  display: grid; place-items: center; width: 38px; height: 38px; background: var(--button);
+  color: var(--on-button); border-radius: 11px;
+}
+h1 { font-size: 21px; font-weight: 750; letter-spacing: -.055em; }
+.btn, .icon-button {
+  border: 1px solid transparent; border-radius: 9px; min-height: 41px;
+  padding: 0 15px; justify-content: center; font-weight: 600; font-size: 14px; white-space: nowrap;
+}
+.btn-plain, .lesson-nav { background: var(--paper); border: 1px solid var(--control); }
+.btn-main { color: var(--on-button); background: var(--button); padding-inline: 19px; }
+.btn-soft { color: var(--accent); background: var(--tint); }
+.icon-button { display: inline-grid; place-items: center; width: 39px; padding: 0; min-height: 39px; }
+.utilities { color: var(--muted); gap: 12px; }
+.share-button { position: relative; padding: 0 10px; }
+.share-button::after { content: ""; position: absolute; right: -7px; height: 19px; border-right: 1px solid var(--rule); }
+@media (hover: hover) {
+  .btn:not(.btn-main,[aria-disabled="true"]):hover, .icon-button:hover, .lesson-nav button:enabled:hover { color: var(--accent); background: var(--tint); }
+  .btn-main:not([aria-disabled="true"]):hover { filter: brightness(.93); }
+  .lesson-title:hover, .hint-button:hover { color: var(--accent); }
+}
+/* 제목이 길어도 줄을 바꾸거나 옆을 밀지 않는다. 그래서 앞뒤 버튼과 실행 버튼이 늘 같은 자리에 있다. */
+.workspace-bar { padding-block: 24px 20px; }
+.lesson-switch { flex: 1; min-width: 0; gap: 17px; }
+.lesson-title { min-width: 0; gap: 10px; text-align: left; }
+.lesson-title > svg { color: var(--muted); }
+.concept {
+  padding: 5px 10px; border: 1px solid var(--lit-border); border-radius: 7px;
+  font-size: 13px; font-weight: 700; gap: 6px; background: var(--tint); color: var(--accent); white-space: nowrap;
+}
+.lesson-name {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 24px; letter-spacing: -.055em; font-weight: 700; line-height: 1.3;
+}
+.lesson-nav { flex-shrink: 0; gap: 0; border-radius: 8px; }
+.lesson-nav button { display: grid; place-items: center; width: 33px; height: 32px; }
+.lesson-nav button + button { border-left: 1px solid var(--rule); }
+.speed { position: relative; margin-right: 5px; font-weight: 600; color: var(--muted); font-size: 14px; }
+.speed select { height: 41px; appearance: none; padding: 0 23px 0 26px; width: 111px; }
+.speed svg { position: absolute; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.speed svg:last-child { right: 4px; }
+.speed option { background: var(--paper); color: var(--ink); }
+.button-group { gap: 0; }
+.button-group .btn { padding-inline: 13px; }
+.button-group .btn:first-child { border-radius: 9px 0 0 9px; }
+.button-group .btn:last-child { margin-left: -1px; border-radius: 0 9px 9px 0; }
+.run-button { color: var(--accent); }
+.workspace-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 18px; }
+.panel {
+  min-width: 0; border: 1px solid var(--rule); background: var(--paper);
+  border-radius: 15px; box-shadow: 0 2px 4px var(--shadow);
+}
+.section-title { min-height: 56px; padding: 0 21px; }
+.section-title h2 { font-size: 17px; font-weight: 700; gap: 9px; }
+.section-title h2 svg, .hint-button, .first-tip svg, .next-up, .concept svg { color: var(--accent); }
+.section-title small, .step-count { color: var(--muted); font-size: 13px; }
+.step-count { gap: 13px; font-variant-numeric: tabular-nums; }
+.status { color: var(--accent); font-weight: 600; gap: 7px; }
+.status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status::after { content: ""; height: 12px; margin-left: 6px; border-right: 1px solid var(--rule); }
+
+/* 코드와 입력창은 같은 행 높이, 글꼴, 탭 간격을 공유한다. */
+.source { display: flex; flex-direction: column; }
+.editor {
+  overflow: auto; max-height: calc(11 * var(--line-height) + 24px); padding: 11px 0;
+  border-block: 1px solid var(--rule); font-size: 17px; line-height: var(--line-height);
+  letter-spacing: normal; font-kerning: none; font-variant-ligatures: none; tab-size: 4;
+}
+.editor:focus-within { outline: 2px solid var(--accent); outline-offset: -2px; }
+.gutter {
+  position: sticky; left: 0; z-index: 3; background: var(--paper); text-align: right;
+  font-size: 13px; color: var(--muted); min-width: 50px; font-variant-numeric: tabular-nums;
+}
+.gutter > div { padding: 0 14px 0 10px; height: var(--line-height); border-right: 1px solid var(--subtle); }
+.gutter .active { color: var(--marker-ink); box-shadow: inset 4px 0 var(--marker-edge); font-weight: 700; }
+.code-line { display: flex; align-items: center; gap: 14px; height: var(--line-height); padding-right: 16px; }
+.source-text, .code-input { white-space: pre; padding-left: 17px; line-height: var(--line-height); }
+.code-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; resize: none; overflow: hidden;
+  background: transparent; color: transparent; caret-color: var(--ink); outline: none;
+  font: inherit; font-kerning: none; font-variant-ligatures: none; tab-size: 4;
+}
+.code-input::selection { color: transparent; background: var(--selection); }
+.editor .active { background: var(--marker); }
+.next-tag, .line-note {
+  margin-left: auto; flex-shrink: 0; white-space: nowrap; font-size: 13px;
+  line-height: 22px; font-weight: 700; padding-inline: 6px; pointer-events: none;
+}
+.next-tag { color: var(--marker-ink); }
+.line-note { position: sticky; right: 0; z-index: 1; color: var(--pen); background: var(--paper); font-size: 15px; }
+.guide {
+  flex: 1; display: grid; align-content: center; gap: 6px; padding: 15px 21px; line-height: 1.65;
+  min-height: 90px; font-size: 15px; overflow-wrap: anywhere;
+}
+.first-tip, .guide-label, .model-note { color: var(--muted); font-size: 14px; }
+.guide-label strong { color: var(--ink); padding: 0 5px; }
+.next-up { font-size: 14px; }
+.next-up strong { background: var(--tint); border-radius: 5px; font-size: 13px; padding: 1px 8px; flex-shrink: 0; }
+.problem { color: var(--pen); }
+.problem ul { max-height: 160px; overflow: auto; }
+.bit-steps { font-size: 14px; }
+.bit-steps summary { font-weight: 600; color: var(--accent); }
+.bit-steps li { display: grid; grid-template-columns: 1fr 2fr 1fr 1fr; font-variant-numeric: tabular-nums; }
+.bit-steps li b { letter-spacing: .08em; }
+
+/* 레지스터의 열 머리글과 비트가 같은 그리드에 놓인다. */
+.registers { display: flex; flex-direction: column; align-self: start; width: 100%; }
+.bit-legend { gap: 6px; font-size: 12px; color: var(--muted); }
+.bit-legend i { width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--lit-border); background: var(--tint); }
+.bit-legend i + i { margin-left: 7px; border: 2px solid var(--pen); background: transparent; border-radius: 50%; }
+.register-grid {
+  display: grid; align-content: space-between; padding: 13px 22px 20px; gap: 11px;
+  border-top: 1px solid var(--rule); min-height: calc(8 * var(--line-height) + 24px);
+}
+.register-row { display: grid; grid-template-columns: 38px 1fr 83px; align-items: center; gap: 11px; font-variant-numeric: tabular-nums; }
+.register-row > strong { font-size: 18px; }
+.bit-labels { font-size: 12px; color: var(--muted); }
+.bit-labels > span:last-child { text-align: right; padding-right: 8px; }
+.bits { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; text-align: center; }
+.bit { display: grid; place-items: center; height: 43px; background: var(--soft); color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 7px; font-size: 18px; }
+.bit.on { background: var(--tint); border-color: var(--lit-border); font-weight: 700; color: var(--accent); }
+.bit.changed, .specials .changed { color: var(--pen); font-weight: 700; }
+.bit.changed { box-shadow: inset 0 -2px var(--pen); }
+.decimal { display: flex; align-items: center; justify-content: flex-end; }
+.decimal s { font-size: 13px; color: var(--muted); text-decoration-color: var(--pen); }
+.decimal strong { display: grid; place-items: center; position: relative; width: 58px; height: 43px; font-size: 24px; }
+.specials {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: center; min-height: 91px;
+  padding: 12px 0; border-top: 1px solid var(--rule); border-radius: 0 0 15px 15px; background: var(--soft);
+}
+.specials > div { padding-inline: clamp(12px, 1.6vw, 25px); }
+.specials > div + div { border-left: 1px solid var(--rule); }
+.specials dt { font-weight: 700; font-size: 14px; }
+.specials dt span { margin-left: 3px; font-weight: 400; color: var(--muted); font-size: 12px; }
+.specials dd { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.specials small { font-weight: 500; font-size: 14px; color: var(--muted); }
+
+/* 아래 실습 패널 */
+.insights { min-width: 0; display: grid; align-content: start; gap: 18px; }
+.hint-button { font-weight: 600; font-size: 13px; gap: 4px; min-height: 34px; }
+.prediction form, .prediction form > div { display: flex; align-items: center; gap: 8px; }
+.prediction form { flex-wrap: wrap; padding: 0 21px 19px; justify-content: space-between; }
+.prediction input {
+  background: var(--paper); border: 1px solid var(--control); border-radius: 8px;
+  width: 94px; height: 37px; padding-inline: 10px; font-variant-numeric: tabular-nums;
+}
+.prediction input::placeholder { color: var(--muted); font-size: 13px; }
+.prediction .btn { min-height: 37px; }
+.feedback { margin: -2px 21px 18px; padding: 11px 13px; background: var(--soft); border-radius: 7px; font-size: 14px; line-height: 1.65; }
+.feedback strong { color: var(--accent); }
+.history p, .memory-note { color: var(--muted); font-size: 13px; }
+.history p { padding: 4px 21px 20px; }
+.history ol { margin: 0 21px 10px; }
+.history li {
+  display: grid; grid-template-columns: 66px 45px 51px 1fr 34px; align-items: center;
+  min-height: 42px; border-top: 1px solid var(--subtle); font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.history li > span:nth-child(-n+2) { color: var(--muted); font-size: 12px; }
+.history .icon-button { width: 33px; min-height: 33px; color: var(--accent); }
+
+.storage { display: grid; align-self: start; grid-template-columns: minmax(0, 1fr) 149px; }
+.memory, .stack { min-width: 0; padding: 0 17px 16px; }
+.storage .section-title { padding: 0; }
+.memory-scroll { max-width: 100%; overflow-x: auto; }
+.memory table {
+  width: 100%; min-width: 388px; border-collapse: collapse; table-layout: fixed;
+  font-size: 11px; text-align: center; font-variant-numeric: tabular-nums;
+}
+.memory th, .memory thead td { color: var(--muted); font-weight: 500; height: 22px; }
+.memory thead td { width: 30px; }
+.memory tbody th { text-align: left; }
+.memory tbody td { border: 1px solid var(--grid); height: 22px; cursor: crosshair; }
+.memory .stack-cell, .memory .used { background: var(--tint); font-weight: 700; }
+.memory .stack-cell { box-shadow: inset 0 -2px var(--lit-border); }
+.memory .selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+.memory .changed { outline: 2px solid var(--pen); outline-offset: -2px; color: var(--pen); }
+.memory-note { margin-top: 10px; min-height: 20px; font-size: 12px; }
+.stack { border-left: 1px solid var(--rule); }
+.stack-body { padding-top: 22px; }
+.stack-empty, .stack-body ol {
+  border: 1px dashed var(--control); border-radius: 9px; background: var(--soft);
+  max-height: 352px; min-height: 125px; overflow-y: auto;
+}
+.stack-empty { display: grid; place-items: center; align-content: center; gap: 9px; font-size: 13px; color: var(--muted); }
+.stack-empty svg { color: var(--ghost); }
+.stack-body ol { border-style: solid; }
+.stack-body li {
+  display: flex; justify-content: space-between; align-items: center; height: 41px;
+  padding-inline: 9px; border-bottom: 1px solid var(--rule); font-size: 12px; color: var(--muted);
+}
+.stack-body li:first-child { background: var(--tint); color: var(--accent); }
+.stack-body li strong { color: var(--ink); font-size: 17px; }
+footer { padding-block: 20px 32px; color: var(--muted); font-size: 12px; line-height: 1.7; }
+
+/* 기본 dialog의 초점 관리와 Esc 닫기를 사용한다. */
+.catalog { margin: auto; width: min(650px, 94vw); max-height: 84dvh; color: var(--ink); background: var(--paper); border-radius: 16px; }
+.catalog[open] { display: flex; flex-direction: column; }
+.catalog::backdrop { background: var(--dim); }
+.catalog-head { display: flex; justify-content: space-between; gap: 12px; padding: 21px 24px; border-bottom: 1px solid var(--rule); }
+.catalog-head h2 { font-size: 22px; font-weight: 700; }
+.catalog-head span, .catalog-body h3 { color: var(--accent); }
+.catalog-head p { font-size: 13px; color: var(--muted); margin-top: 4px; }
+.catalog-body { overflow: auto; overscroll-behavior: contain; padding: 0 23px 18px; }
+.catalog-body section { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 15px 0; }
+.catalog-body h3 { grid-column: 1/-1; font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+.catalog-body button {
+  display: flex; align-items: center; justify-content: space-between; gap: 5px; text-align: left;
+  min-height: 42px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; font-size: 14px;
+}
+.catalog-body button:hover { background: var(--soft); }
+.catalog-body [aria-current="true"] { font-weight: 700; color: var(--accent); background: var(--tint); border-color: var(--lit-border); }
+
+@media (max-width: 1170px) {
+  .shell { width: 96%; }
+  .workspace-grid, .insights { gap: 12px; }
+  .control-name { display: none; }
+  .lesson-name { font-size: 20px; }
+  .button-group .btn { padding: 0 11px; }
+  .register-grid { padding-inline: 15px; }
+  .register-row { gap: 6px; grid-template-columns: 30px 1fr 78px; }
+  .storage { grid-template-columns: minmax(0, 1fr) 121px; }
+  .memory, .stack { padding-inline: 10px; }
+  .storage .section-title { gap: 5px; }
+  .storage .section-title h2 { font-size: 16px; gap: 5px; }
+  .memory table { min-width: 354px; }
+}
+@media (max-width: 980px) {
+  .shell { width: min(94%, 740px); }
+  .workspace-bar { display: contents; }
+  .lesson-switch { padding: 18px 0 8px; }
+  .lesson-name { font-size: 21px; }
+  .controls {
+    position: sticky; top: 0; z-index: 5; background: var(--canvas);
+    justify-content: flex-end; padding: 8px 0 12px;
+  }
+  .control-name { display: inline; }
+  .speed { margin-right: auto; }
+  .workspace-grid { grid-template-columns: minmax(0, 1fr); }
+  .storage { grid-template-columns: minmax(0, 1fr) 150px; }
+  .memory, .stack { padding-inline: 16px; }
+  .register-grid { min-height: auto; }
+  .specials { min-height: 79px; }
+  .editor { --line-height: 32px; }
+}
+@media (max-width: 620px) {
+  .app-header .shell { min-height: 58px; }
+  .brand { gap: 8px; }
+  .brand-icon { width: 32px; height: 32px; border-radius: 9px; }
+  .brand-icon svg { width: 21px; }
+  h1 { font-size: 17px; }
+  .control-name, .share-button span, .concept svg, .speed svg:first-child { display: none; }
+  .utilities, .controls { gap: 6px; }
+  .utilities .btn { padding: 0; width: 34px; }
+  .share-button::after { display: none; }
+  .concept { font-size: 12px; padding: 4px 7px; }
+  .lesson-switch { gap: 11px; }
+  /* 좁은 화면에서는 개념 이름을 제목 위에 둔다. 제목이 한 줄에 들어가 높이가 변하지 않는다. */
+  .lesson-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 7px; }
+  .concept { grid-column: 1 / -1; justify-self: start; }
+  .lesson-name { font-size: 18px; }
+  .speed select { width: 81px; padding-left: 0; padding-right: 16px; font-size: 13px; }
+  .speed svg:last-child { right: 0; }
+  .controls .btn { padding: 0 11px; font-size: 13px; gap: 5px; }
+  .section-title { min-height: 48px; padding: 0 14px; }
+  .section-title h2 { font-size: 16px; gap: 7px; }
+  .editor { font-size: 16px; --line-height: 31px; }
+  .code-line { padding-right: 6px; gap: 6px; }
+  .gutter { min-width: 33px; }
+  .gutter > div { padding: 0 9px; }
+  .source-text, .code-input { padding-left: 10px; }
+  .next-tag, .line-note { font-size: 12px; }
+  .guide { padding: 12px 14px; font-size: 14px; }
+  .first-tip { align-items: flex-start; }
+  .first-tip svg { margin-top: 3px; }
+  .bits { gap: 2px; }
+  .bit { height: 34px; font-size: 15px; border-radius: 5px; }
+  .bit-labels { font-size: 10px; }
+  .bit-labels > span:last-child { padding-right: 6px; }
+  .register-row { grid-template-columns: 24px 1fr 62px; }
+  .register-row > strong { font-size: 15px; }
+  .register-grid { gap: 6px; padding: 10px 12px 14px; }
+  .decimal strong { font-size: 18px; width: 43px; height: 33px; }
+  .decimal s { font-size: 11px; }
+  .specials > div { padding-inline: 9px; }
+  .specials dt { font-size: 12px; }
+  .specials dt span { display: block; margin: 0; font-size: 11px; }
+  .specials dd { font-size: 17px; }
+  .specials small { font-size: 11px; }
+  .prediction form { padding-inline: 14px; font-size: 14px; }
+  .history ol { margin-inline: 12px; }
+  .history li { grid-template-columns: 48px 33px 40px 1fr 32px; font-size: 12px; }
+  .history li > span:nth-child(-n+2) { font-size: 10px; }
+  .history p { padding-inline: 14px; }
+  .storage { display: flex; flex-direction: column; }
+  .memory table { min-width: 320px; font-size: 10px; }
+  .memory, .stack { padding: 0 12px 12px; }
+  .stack { border: none; border-top: 1px solid var(--rule); }
+  .stack-body { padding-top: 0; }
+  .stack-empty { min-height: 68px; grid-auto-flow: column; justify-content: center; }
+  .catalog-body section { grid-template-columns: 1fr; }
+}
+@media (max-width: 385px) {
+  .controls { gap: 4px; }
+  .controls .btn { padding-inline: 7px; }
+  .controls .run-button svg { display: none; }
+  .lesson-nav button { width: 29px; }
+  .bit-legend { font-size: 10px; gap: 4px; }
+  .specials small { display: none; }
+  .specials .changed { text-decoration: underline; }
+}
+
+.compare { border-top: 1px solid var(--subtle); padding-inline: 21px; font-size: 14px; }
+.compare summary, .compare summary span, .live-data > p { display: flex; align-items: center; gap: 7px; }
+.compare summary, .live-data > p { justify-content: space-between; }
+.compare summary { list-style: none; min-height: 44px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.compare summary::-webkit-details-marker { display: none; }
+.compare summary:hover, .compare[open] summary { color: var(--accent); }
+.compare[open] summary > svg { transform: rotate(180deg); }
+.compare[open] { padding-bottom: 17px; }
+.compare p { line-height: 1.75; }
+.compare h3 { margin-top: 12px; margin-bottom: 5px; font-weight: 600; font-size: 12px; color: var(--muted); }
+.compare pre { overflow-x: auto; background: var(--soft); padding: 10px 13px; border-radius: 6px; font: inherit; line-height: 1.7; }
+.data-area { min-width: 0; display: grid; align-content: start; gap: 14px; }
+.live-data { background: var(--paper); border-radius: 15px; border: 1px solid var(--rule); padding: 16px 19px; }
+.live-data > p span, .live-data th, .live-data small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.live-data table, .buffer { table-layout: fixed; width: 100%; margin-top: 10px; text-align: center; }
+.live-data table { margin-bottom: 10px; }
+.live-data td, .buffer > span { padding: 4px 2px; border: 1px solid var(--rule); font-weight: 600; }
+.live-data small { display: block; }
+.live-data .pointed { background: var(--tint); outline: 2px solid var(--accent); outline-offset: -2px; }
+.buffer { display: flex; }
+.buffer > span { flex: 1; }
+@media (max-width: 620px) {
+  .compare { padding-inline: 14px; }
+  .live-data { padding: 12px; }
+}
