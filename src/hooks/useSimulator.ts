@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useState } from "react";
 import {
   canStep,
-  getChange,
+  getChanges,
   getLastStep,
   getNextLine,
   loadSimulator,
@@ -41,7 +41,7 @@ export function useSimulator(initialCode: string) {
     canStep: canStep(simulator),
     nextLine: getNextLine(simulator),
     lastStep: getLastStep(simulator),
-    change: getChange(simulator),
+    changes: getChanges(simulator),
     speed,
     setSpeed,
     edit: (code: string) => dispatch({ type: "edit", code }),

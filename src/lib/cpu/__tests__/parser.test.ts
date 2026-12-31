@@ -63,10 +63,10 @@ describe("parse: 잘못된 코드", () => {
     ["값이 세 개", "ADD R0, 1, 2", "쉼표"],
     ["쉼표 뒤가 비어 있음", "SUB R0,", "쉼표"],
     ["없는 레지스터", "MOV R4, 1", "R4"],
-    ["256", "MOV R0, 256", "0부터 255까지"],
-    ["음수", "MOV R0, -1", "0부터 255까지"],
-    ["16진수", "MOV R0, 0x10", "0x10"],
-    ["소수", "MOV R0, 1.5", "1.5"],
+    ["256", "MOV R0, 256", "−128부터 255까지"],
+    ["너무 작은 수", "MOV R0, -129", "−128부터 255까지"],
+    ["다른 언어의 16진수", "MOV R0, 0x10", "10h"],
+    ["소수", "MOV R0, 1.5", ".5"],
     ["HLT 뒤의 값", "HLT 1", "HLT"],
   ])("%s: 행 번호와 이유를 알려 준다", (_name, code, reason) => {
     const errors = errorsOf(`HLT\n${code}`);
@@ -88,16 +88,16 @@ describe("parse: 이름표", () => {
     );
 
   it("이름표는 명령어 순서를 차지하지 않고 다음 명령어를 가리킨다", () => {
-    const program = programOf("MOV R0, 0\nMOV R1, 5\nloop:\nADD R0, R1\nSUB R1, 1\nJNZ loop\nHLT");
+    const program = programOf("MOV R0, 0\nMOV R1, 5\nagain:\nADD R0, R1\nSUB R1, 1\nJNZ again\nHLT");
     expect(program).toHaveLength(6);
-    expect(program[4]).toEqual({ op: "JNZ", label: "loop", destination: 2, line: 6 });
+    expect(program[4]).toEqual({ op: "JNZ", label: "again", destination: 2, line: 6 });
     expect(program[2].line).toBe(4);
   });
 
   it("같은 행의 명령어, 뒤에 나오는 이름표, 대소문자 차이를 모두 받는다", () => {
-    expect(destinationsOf("loop: JMP loop")).toEqual([0]);
+    expect(destinationsOf("again: JMP again")).toEqual([0]);
     expect(destinationsOf("JMP end\nMOV R0, 1\nend: HLT")).toEqual([2]);
-    expect(destinationsOf("Loop:\nHLT\njmp LOOP")).toEqual([0]);
+    expect(destinationsOf("Again:\nHLT\njmp AGAIN")).toEqual([0]);
   });
 
   it("이름표 여러 개가 같은 명령어를 가리킬 수 있다", () => {
@@ -106,7 +106,7 @@ describe("parse: 이름표", () => {
 
   it.each([
     ["없는 이름표", "HLT\nJMP missing", 2, "missing"],
-    ["두 번 쓴 이름표", "loop: HLT\nLOOP: HLT", 2, "1행"],
+    ["두 번 쓴 이름표", "again: HLT\nAGAIN: HLT", 2, "1행"],
     ["레지스터 이름", "R0: HLT", 1, "R0"],
     ["명령어 이름", "mov: HLT", 1, "mov"],
     ["숫자로 시작", "1st: HLT", 1, "1st"],
@@ -139,8 +139,8 @@ describe("parse: 메모리와 스택", () => {
     expect(indirect).toMatchObject({ source: { kind: "indirect", name: "R1" } });
   });
 
-  it("PUSH는 레지스터와 숫자를, POP은 레지스터를 받는다", () => {
-    expect(errorsOf("PUSH R0\nPUSH 255\nPOP R3")).toEqual([]);
+  it("PUSH는 모든 값을, POP은 레지스터와 메모리를 받는다", () => {
+    expect(errorsOf("PUSH R0\nPUSH 255\nPUSH [1]\nPUSH [SP+1]\nPOP R3\nPOP [R1]")).toEqual([]);
   });
 
   it.each([
@@ -151,11 +151,12 @@ describe("parse: 메모리와 스택", () => {
     ["음수 주소", "MOV [-1], 1", "0부터 255까지"],
     ["닫지 않은 괄호", "MOV [10, 1", "[10]"],
     ["빈 괄호", "MOV [], 1", "[10]"],
-    ["괄호 안의 계산", "MOV R0, [R1+1]", "[R1]"],
-    ["PUSH에 메모리", "PUSH [1]", "레지스터나 숫자"],
+    ["레지스터를 빼는 주소", "MOV R0, [1-R1]", "더하기만"],
+    ["레지스터 세 개", "MOV R0, [R1+R2+R3]", "두 개까지"],
+    ["괄호 없는 주소 계산", "MOV R0, R1+1", "대괄호"],
     ["PUSH에 값 두 개", "PUSH R0, R1", "값 하나"],
     ["POP에 숫자", "POP 7", "레지스터"],
-    ["POP에 메모리", "POP [1]", "레지스터"],
+    ["POP에 SP 주소", "POP [SP]", "레지스터로 꺼내세요"],
     ["POP에 값이 없음", "POP", "값 하나"],
   ])("%s: 이유를 알려 준다", (_name, code, reason) => {
     const errors = errorsOf(code);

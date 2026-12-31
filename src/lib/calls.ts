@@ -1,4 +1,5 @@
 import { MEMORY_SIZE } from "./cpu/state";
+import { splitComment } from "./cpu/syntax";
 import type { CpuState, Instruction, Program } from "./cpu/types";
 
 /** 화면에서 가리킬 명령의 위치. 프로그램의 끝을 가리키면 line이 null이다. */
@@ -20,7 +21,7 @@ export type CallView = {
 
 /** 주석을 뺀 코드에 CALL이 있는지 본다. 고치는 중이라 문법이 틀려도 화면 배치가 바뀌지 않게 글자로 찾는다. */
 export function usesCall(code: string): boolean {
-  return /^[^;\n]*?(?:^|[\s:])CALL(?:\s|$)/im.test(code);
+  return code.split("\n").some((line) => /(?:^|[\s:])CALL(?:\s|$)/i.test(splitComment(line).code));
 }
 
 export function viewCalls(program: Program, cpu: CpuState): CallView {

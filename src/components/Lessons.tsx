@@ -68,7 +68,7 @@ export function Prediction({ example }: { example: Example }) {
   const [value, setValue] = useState("");
   const [feedback, setFeedback] = useState<"hint" | "right" | "wrong" | null>(null);
   const { goal, answer, why, hint } = example;
-  const max = goal === "CF" || goal === "Z" ? 1 : goal === "SP" ? 256 : 255;
+  const max = goal.endsWith("F") ? 1 : goal === "SP" ? 256 : 255;
 
   return (
     <section className="panel prediction" aria-labelledby="prediction-title">

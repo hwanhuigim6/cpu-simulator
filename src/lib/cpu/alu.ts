@@ -1,45 +1,58 @@
 import { MAX_BYTE, signedByte, toByte } from "./state";
-import type { BinaryOp, Branch, CpuState, PairOp, Shift } from "./types";
+import type { BinaryOp, CpuState, Flags, PairOp, Shift, UnaryOp } from "./types";
 
-type Flags = Pick<CpuState, "zero" | "carry">;
 type Result = Flags & { value: number };
 
-export function calculate(op: Exclude<BinaryOp, "MOV">, a: number, b: number, carry: boolean): Result & { raw: number } {
+/** raw는 8비트로 자르기 전의 값, signed는 두 값을 부호 있게 읽고 계산한 값이다. */
+export function calculate(
+  op: Exclude<BinaryOp, "MOV">, a: number, b: number, carry: boolean,
+): Result & { raw: number; signed: number } {
   let raw: number;
+  let signed = 0;
+  const extra = Number(carry);
   switch (op) {
-    case "ADD": raw = a + b; break;
-    case "ADC": raw = a + b + Number(carry); break;
+    case "ADD": raw = a + b; signed = signedByte(a) + signedByte(b); break;
+    case "ADC": raw = a + b + extra; signed = signedByte(a) + signedByte(b) + extra; break;
     case "SUB":
-    case "CMP": raw = a - b; break;
-    case "SBB": raw = a - b - Number(carry); break;
+    case "CMP": raw = a - b; signed = signedByte(a) - signedByte(b); break;
+    case "SBB": raw = a - b - extra; signed = signedByte(a) - signedByte(b) - extra; break;
     case "TEST":
     case "AND": raw = a & b; break;
     case "OR": raw = a | b; break;
     case "XOR": raw = a ^ b; break;
   }
   const value = toByte(raw);
-  return { value, raw, zero: value === 0, carry: raw < 0 || raw > MAX_BYTE };
+  // 논리 연산은 raw가 0~255를, signed가 0을 벗어나지 않으므로 CF와 OF가 저절로 0이 된다.
+  return {
+    value, raw, signed,
+    carry: raw < 0 || raw > MAX_BYTE,
+    zero: value === 0,
+    sign: value >= 128,
+    overflow: signed < -128 || signed > 127,
+  };
 }
 
-export function shouldJump(op: Branch, { zero, carry }: Flags): boolean {
+/** INC와 DEC는 1을 더하거나 빼지만 CF는 건드리지 않는다. NOT은 플래그를 하나도 바꾸지 않는다. */
+export function calculateUnary(op: UnaryOp, value: number, flags: Flags): Result {
   switch (op) {
-    case "JMP":
-    case "CALL": return true;
-    case "JZ": return zero;
-    case "JNZ": return !zero;
-    case "JB":
-    case "JC": return carry;
-    case "JAE":
-    case "JNC": return !carry;
-    case "JA": return !carry && !zero;
-    case "JBE": return carry || zero;
+    case "INC": return { ...calculate("ADD", value, 1, false), carry: flags.carry };
+    case "DEC": return { ...calculate("SUB", value, 1, false), carry: flags.carry };
+    case "NEG": return calculate("SUB", 0, value, false);
+    case "NOT": {
+      const { carry, zero, sign, overflow } = flags;
+      return { value: toByte(~value), carry, zero, sign, overflow };
+    }
   }
 }
 
-export function shiftBits(op: Shift, value: number, count: number, flags: Flags, source = 0): Result {
-  let { carry, zero } = flags;
-  const left = op === "SHL" || op === "SHLD" || op === "ROL" || op === "RCL";
-  const rotate = op === "ROL" || op === "ROR" || op === "RCL" || op === "RCR";
+export function isRotate(op: Shift): boolean {
+  return op === "ROL" || op === "ROR" || op === "RCL" || op === "RCR";
+}
+
+export function shiftBits(op: Shift, original: number, count: number, flags: Flags, source = 0): Result {
+  let { carry, zero, sign, overflow } = flags;
+  let value = original;
+  const left = op === "SHL" || op === "SAL" || op === "SHLD" || op === "ROL" || op === "RCL";
   // 한 칸마다 CF를 갱신한다. RCL/RCR은 직전 칸의 CF를 다음 입력으로 사용한다.
   for (let i = 0; i < count; i += 1) {
     const high = value >>> 7;
@@ -47,7 +60,8 @@ export function shiftBits(op: Shift, value: number, count: number, flags: Flags,
     const oldCarry = Number(carry);
     carry = Boolean(left ? high : low);
     switch (op) {
-      case "SHL": value = toByte(value << 1); break;
+      case "SHL":
+      case "SAL": value = toByte(value << 1); break;
       case "SHR": value >>>= 1; break;
       case "SAR": value = (value >>> 1) | (high << 7); break;
       case "ROL": value = toByte(value << 1) | high; break;
@@ -58,9 +72,14 @@ export function shiftBits(op: Shift, value: number, count: number, flags: Flags,
       case "SHRD": value = (value >>> 1) | (((source >>> i) & 1) << 7); break;
     }
   }
-  // 회전과 이동 횟수 0은 Z를 건드리지 않는다.
-  if (!rotate && count > 0) zero = value === 0;
-  return { value, carry, zero };
+  // 회전과 이동 횟수 0은 ZF와 SF를 건드리지 않는다.
+  if (!isRotate(op) && count > 0) {
+    zero = value === 0;
+    sign = value >= 128;
+  }
+  // 한 칸일 때만 OF가 정해진다. 부호 비트가 바뀌었으면 1이다. 두 칸부터는 x86에서도 정해져 있지 않아 그대로 둔다.
+  if (count === 1) overflow = value >= 128 !== original >= 128;
+  return { value, carry, zero, sign, overflow };
 }
 
 export type PairResult =

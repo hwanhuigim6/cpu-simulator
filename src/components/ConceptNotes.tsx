@@ -1,5 +1,5 @@
 import type { Example } from "@/examples/programs";
-import type { CpuState } from "@/lib/cpu/types";
+import type { CpuState, DataName } from "@/lib/cpu/types";
 import { Icon } from "./Icon";
 
 export function ConceptNotes({ example }: { example: Example }) {
@@ -17,6 +17,31 @@ export function ConceptNotes({ example }: { example: Example }) {
         </>
       )}
     </details>
+  );
+}
+
+const SHOWN_BYTES = 32;
+
+type DataProps = { data: readonly DataName[]; memory: CpuState["memory"]; changed: number | null };
+
+/** BYTE로 만든 데이터를 이름별로 보여 준다. 값은 지금 메모리에서 읽으므로 실행하면 함께 바뀐다. */
+export function DataPanel({ data, memory, changed }: DataProps) {
+  return (
+    <section className="live-data named-data" aria-label="데이터">
+      {data.map(({ name, address, length }) => (
+        <div key={name}>
+          <p><b>{name}</b> <span>{length === 1 ? `주소 ${address}` : `주소 ${address}~${address + length - 1}`}</span></p>
+          <div className="buffer">
+            {memory.slice(address, address + Math.min(length, SHOWN_BYTES)).map((value, index) => (
+              <span key={index} className={changed === address + index ? "pointed" : ""}>
+                {value}<small>{value > 32 && value < 127 ? String.fromCharCode(value) : "·"}</small>
+              </span>
+            ))}
+          </div>
+          {length > SHOWN_BYTES && <p><span>앞의 {SHOWN_BYTES}칸만 보여 줍니다. 나머지는 메모리에서 확인하세요.</span></p>}
+        </div>
+      ))}
+    </section>
   );
 }
 

@@ -1,6 +1,6 @@
 import { calculate } from "./cpu/alu";
 import { MAX_BYTE, signedByte, toByte } from "./cpu/state";
-import { withMinus } from "./flags";
+import { arithmeticReasons, FLAGS, type FlagName } from "./flags";
 
 /** 같은 8비트를 읽는 네 가지 방법 */
 export type Base = "unsigned" | "signed" | "binary" | "hex";
@@ -59,44 +59,23 @@ export type Arithmetic = {
   result: number;
   /** 각 자리에서 다음 자리로 넘긴 올림(뺄셈은 빌림). 0번이 맨 오른쪽 자리, 7번이 맨 왼쪽 자리다. */
   carries: number[];
-  flags: { name: "CF" | "ZF" | "SF" | "OF"; value: number; reason: string }[];
+  flags: { name: FlagName; value: number; reason: string }[];
 };
 
-/** 두 바이트를 더하거나 빼고, 실제 x86의 플래그 네 개를 이유와 함께 구한다. */
+/** 두 바이트를 더하거나 빼고 플래그 네 개를 이유와 함께 구한다. */
 export function calculateFlags(op: "ADD" | "SUB", a: number, b: number): Arithmetic {
-  const { value: result, raw, carry } = calculate(op, a, b, false);
-  const isAdd = op === "ADD";
-  const sign = isAdd ? "+" : "−";
-
+  const result = calculate(op, a, b, false);
+  const reasons = arithmeticReasons(op, a, b, false);
   const carries: number[] = [];
   for (let i = 0, previous = 0; i < 8; i += 1) {
     const x = (a >>> i) & 1;
     const y = (b >>> i) & 1;
-    previous = Number(isAdd ? x + y + previous > 1 : x - y - previous < 0);
+    previous = Number(op === "ADD" ? x + y + previous > 1 : x - y - previous < 0);
     carries.push(previous);
   }
-
-  const left = signedByte(a);
-  const right = signedByte(b);
-  const signed = isAdd ? left + right : left - right;
-  const overflow = signed < -128 || signed > 127;
-  const second = right < 0 ? `(${withMinus(right)})` : String(right);
   return {
-    result,
+    result: result.value,
     carries,
-    flags: [
-      {
-        name: "CF",
-        value: Number(carry),
-        reason: `부호 없이 보면 ${a} ${sign} ${b} = ${withMinus(raw)}. 0~255를 ${carry ? "벗어나서 1" : "벗어나지 않아서 0"}입니다.`,
-      },
-      { name: "ZF", value: Number(result === 0), reason: result === 0 ? "결과가 0이라서 1입니다." : "결과가 0이 아니라서 0입니다." },
-      { name: "SF", value: result >>> 7, reason: `결과의 맨 앞 비트를 그대로 가져와 ${result >>> 7}입니다.` },
-      {
-        name: "OF",
-        value: Number(overflow),
-        reason: `부호 있게 보면 ${withMinus(left)} ${sign} ${second} = ${withMinus(signed)}. −128~127을 ${overflow ? "벗어나서 1" : "벗어나지 않아서 0"}입니다.`,
-      },
-    ],
+    flags: FLAGS.map(({ name, key }) => ({ name, value: Number(result[key]), reason: reasons[name] })),
   };
 }

@@ -1,3 +1,4 @@
+import { shiftCount } from "@/lib/cpu/operands";
 import { explainStep } from "@/lib/explain";
 import { getInstructionText, getLastStep, getNextLine, RUN_LIMIT, type Simulator } from "@/lib/simulator";
 import { traceShift } from "@/lib/trace";
@@ -26,7 +27,7 @@ export function StepGuide({ simulator }: { simulator: Simulator }) {
 
   const line = getNextLine(simulator);
   const last = getLastStep(simulator);
-  const shift = last && "count" in last.instruction && last.instruction.count > 1
+  const shift = last && "count" in last.instruction && shiftCount(last.instruction, last.before) > 1
     ? traceShift(last.instruction, last.before) : null;
   return (
     <>
@@ -38,8 +39,8 @@ export function StepGuide({ simulator }: { simulator: Simulator }) {
           {["MUL", "IMUL", "DIV", "IDIV"].includes(last.instruction.op) && (
             <p className="model-note">
               {last.instruction.op.endsWith("DIV")
-                ? "x86의 나눗셈 뒤에는 ZF와 CF가 정의되지 않습니다. 이 모형은 이전 표시를 유지합니다."
-                : "x86 곱셈 뒤의 ZF는 정의되지 않습니다. 이 모형은 이전 Z를 표시합니다."}
+                ? "x86의 나눗셈 뒤에는 플래그가 정해져 있지 않습니다. 이 모형은 이전 값을 유지합니다."
+                : "x86의 곱셈 뒤에는 ZF와 SF가 정해져 있지 않습니다. 이 모형은 이전 값을 유지합니다."}
             </p>
           )}
           {shift && (

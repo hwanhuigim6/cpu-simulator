@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canStep,
-  getChange,
+  getChanges,
   getInstructionText,
   getLastStep,
   getNextLine,
@@ -23,7 +23,7 @@ function stepTimes(simulator: Simulator, count: number): Simulator {
 }
 
 const lastLineOf = (simulator: Simulator) => getLastStep(simulator)?.instruction.line ?? null;
-const FOREVER = "loop: JMP loop";
+const FOREVER = "again: JMP again";
 
 describe("행 번호", () => {
   const code = "; 설명\n\nMOV R0, 5 ; 다섯\n\nSUB R0, 1\nHLT";
@@ -60,18 +60,18 @@ describe("행 번호", () => {
 describe("바뀐 곳", () => {
   it("레지스터의 이름과 이전 값, 새 값을 알려 준다", () => {
     const simulator = stepTimes(loadSimulator("MOV R1, 5\nSUB R1, 1"), 2);
-    expect(getChange(simulator)).toEqual({ kind: "register", name: "R1", before: 5, after: 4 });
+    expect(getChanges(simulator)).toEqual([{ kind: "register", name: "R1", before: 5, after: 4 }]);
   });
 
   it("메모리의 주소와 이전 값, 새 값을 알려 준다", () => {
     const simulator = stepTimes(loadSimulator("PUSH 7"), 1);
-    expect(getChange(simulator)).toEqual({ kind: "memory", address: 255, before: 0, after: 7 });
+    expect(getChanges(simulator)).toEqual([{ kind: "memory", address: 255, before: 0, after: 7 }]);
   });
 
   it("같은 값을 넣거나 HLT를 실행하면 바뀐 것이 없다", () => {
-    expect(getChange(loadSimulator("HLT"))).toBeNull();
-    expect(getChange(stepTimes(loadSimulator("MOV R0, 0"), 1))).toBeNull();
-    expect(getChange(stepTimes(loadSimulator("MOV R0, 1\nHLT"), 2))).toBeNull();
+    expect(getChanges(loadSimulator("HLT"))).toEqual([]);
+    expect(getChanges(stepTimes(loadSimulator("MOV R0, 0"), 1))).toEqual([]);
+    expect(getChanges(stepTimes(loadSimulator("MOV R0, 1\nHLT"), 2))).toEqual([]);
   });
 });
 
@@ -152,7 +152,7 @@ describe("자동 실행", () => {
   const tick = (count: number): SimulatorAction => ({ type: "tick", count, animate: true });
 
   it("한 박자에 여러 단계를 실행하고 끝나면 스스로 멈춘다", () => {
-    const code = "MOV R0, 0\nMOV R1, 5\nloop:\nADD R0, R1\nSUB R1, 1\nJNZ loop\nHLT";
+    const code = "MOV R0, 0\nMOV R1, 5\nagain:\nADD R0, R1\nSUB R1, 1\nJNZ again\nHLT";
     const end = act(loadSimulator(code), { type: "run" }, tick(200));
     expect(end).toMatchObject({ running: false, limitReached: false, stepCount: 18 });
     expect(end.cpu.registers).toMatchObject({ R0: 15, R1: 0 });

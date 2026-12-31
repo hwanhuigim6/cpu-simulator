@@ -1,6 +1,7 @@
 import { step } from "./cpu/executor";
 import { parse } from "./cpu/parser";
 import { createInitialState } from "./cpu/state";
+import { splitComment } from "./cpu/syntax";
 import {
   REGISTER_NAMES,
   type CpuError,
@@ -61,7 +62,13 @@ const START = {
 
 /** 코드가 바뀌면 이전 실행 결과는 새 코드와 맞지 않으므로 CPU도 처음부터 시작한다. */
 export function loadSimulator(code: string): Simulator {
-  return { ...START, code, parsed: parse(code), cpu: createInitialState() };
+  const parsed = parse(code);
+  return { ...START, code, parsed, cpu: startState(parsed) };
+}
+
+/** 데이터를 메모리에 넣고 첫 명령을 가리키는 상태. 문법 오류가 있으면 빈 상태다. */
+function startState(parsed: ParseResult): CpuState {
+  return parsed.ok ? createInitialState(parsed.bytes, parsed.entry) : createInitialState();
 }
 
 export function simulatorReducer(current: Simulator, action: SimulatorAction): Simulator {
@@ -70,7 +77,7 @@ export function simulatorReducer(current: Simulator, action: SimulatorAction): S
       return loadSimulator(action.code);
 
     case "reset":
-      return { ...current, ...START, cpu: createInitialState() };
+      return { ...current, ...START, cpu: startState(current.parsed) };
 
     case "step":
       if (!canStep(current)) return current;
@@ -165,7 +172,7 @@ export function getLastStep({
   return { instruction: parsed.program[before.pc], before };
 }
 
-/** 곱셈과 나눗셈에서는 두 레지스터가 한꺼번에 바뀔 수 있다. */
+/** 곱셈, XCHG, 문자열 명령에서는 여러 곳이 한꺼번에 바뀔 수 있다. */
 export function changesBetween(before: CpuState, cpu: CpuState): Change[] {
   const changes: Change[] = [];
   if (before.registers !== cpu.registers) {
@@ -183,9 +190,9 @@ export function changesBetween(before: CpuState, cpu: CpuState): Change[] {
   return changes;
 }
 
-export function getChange({ cpu, history }: Simulator): Change | null {
+export function getChanges({ cpu, history }: Simulator): Change[] {
   const before = history.at(-1);
-  return before ? changesBetween(before, cpu)[0] ?? null : null;
+  return before ? changesBetween(before, cpu) : [];
 }
 
 export function splitLines(code: string): string[] {
@@ -194,5 +201,5 @@ export function splitLines(code: string): string[] {
 
 /** 안내 문장에 쓸 명령어 글자. 주석은 뺀다. */
 export function getInstructionText(code: string, line: number): string {
-  return (splitLines(code)[line - 1] ?? "").split(";", 1)[0].trim();
+  return splitComment(splitLines(code)[line - 1] ?? "").code.trim();
 }

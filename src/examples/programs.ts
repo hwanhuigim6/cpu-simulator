@@ -1,6 +1,7 @@
 import type { CpuState, RegisterName } from "@/lib/cpu/types";
+import { FLAGS, type FlagName } from "@/lib/flags";
 
-export type Goal = RegisterName | "Z" | "CF" | "SP";
+export type Goal = RegisterName | FlagName | "SP";
 export type Concept =
   | "값과 메모리"
   | "조건과 반복"
@@ -49,17 +50,58 @@ HLT`,
     goal: "R2", answer: 42, why: "[R1]과 [10]은 같은 칸입니다. R2에는 그 칸의 값 42가 복사됩니다.",
   },
   {
+    id: "data", concept: "값과 메모리", name: "데이터에 이름 붙이기",
+    bridge: "MASM에서 데이터를 만드는 문법과 같습니다. 숫자는 0Ah 같은 16진수나 1010b 같은 2진수로 써도 됩니다.",
+    compare: {
+      title: "C로 쓰면",
+      code: `unsigned char nums[] = {10, 20, 30};
+R0 = nums[0] + nums[2];`,
+    },
+    code: `.data
+nums BYTE 10, 20, 30
+COUNT = LENGTHOF nums
+
+.code
+MOV R0, nums ; 첫 번째 값
+ADD R0, nums+2 ; 세 번째 값
+MOV R1, OFFSET nums ; 주소
+MOV R2, COUNT
+HLT`,
+    hint: "nums는 그 칸에 든 값이고 OFFSET nums는 칸의 주소입니다. nums+2는 어느 칸일까요?",
+    goal: "R0", answer: 40, why: "첫 번째 값 10에 두 칸 뒤의 30을 더합니다. nums+2는 값이 아니라 주소에 2를 더한 것입니다.",
+  },
+  {
     id: "sum", concept: "조건과 반복", name: "5부터 1까지 더하기",
     bridge: "x86에는 ECX를 1 줄이고 0이 아니면 되돌아가는 LOOP 명령이 있습니다. 여기에서는 감소와 분기를 SUB와 JNZ 두 줄로 나눴습니다. LOOP와 달리 SUB는 플래그를 바꿉니다.",
     code: `MOV R0, 0 ; 합계
 MOV R1, 5 ; 더할 수
-loop:
+again:
 ADD R0, R1
 SUB R1, 1
-JNZ loop ; 0이 아니면 반복
+JNZ again ; 0이 아니면 반복
 HLT`,
-    hint: "JNZ 직전의 SUB가 Z를 바꿉니다. R1이 0이 될 때까지 R0에 더해 보세요.",
-    goal: "R0", answer: 15, why: "R0에 5, 4, 3, 2, 1을 차례로 더합니다. 마지막 SUB에서 Z가 1이 되어 반복이 끝납니다.",
+    hint: "JNZ 직전의 SUB가 ZF를 바꿉니다. R1이 0이 될 때까지 R0에 더해 보세요.",
+    goal: "R0", answer: 15, why: "R0에 5, 4, 3, 2, 1을 차례로 더합니다. 마지막 SUB에서 ZF가 1이 되어 반복이 끝납니다.",
+  },
+  {
+    id: "loop", concept: "조건과 반복", name: "LOOP로 반복 줄이기",
+    bridge: "x86의 LOOP는 ECX를 횟수로 씁니다. 여기에서는 R3이 그 역할을 합니다. LOOP는 플래그를 바꾸지 않습니다. R3이 0일 때 시작하면 255로 넘어가 256번 반복하므로 주의하세요.",
+    compare: {
+      title: "x86으로 쓰면",
+      code: `mov al, 0
+mov ecx, 6
+again:
+add al, cl
+loop again`,
+    },
+    code: `MOV R0, 0
+MOV R3, 6 ; 반복할 횟수
+again:
+ADD R0, R3
+LOOP again ; R3을 1 줄이고 0이 아니면 반복
+HLT`,
+    hint: "LOOP는 R3을 먼저 1 줄인 다음 0인지 봅니다. ADD는 어떤 값으로 몇 번 실행될까요?",
+    goal: "R0", answer: 21, why: "R3이 6, 5, 4, 3, 2, 1일 때 한 번씩 더합니다. 0이 되면 되돌아가지 않습니다.",
   },
   {
     id: "while", concept: "조건과 반복", name: "WHILE의 반복 조건 검사",
@@ -121,6 +163,28 @@ yes: MOV R3, 1
 done: HLT`,
     hint: "R0 > R1과 R1 > R2 중 하나만 참이면 됩니다. 첫 비교가 거짓일 때 AND 예제와 무엇이 다를까요?",
     goal: "R3", answer: 1, why: "3 > 3은 거짓이라 두 번째 비교를 합니다. 3 > 2가 참이므로 JBE를 지나 대입합니다.",
+  },
+  {
+    id: "signed", concept: "조건과 반복", name: "같은 두 수를 JA와 JG로 비교하기",
+    bridge: "x86에서도 CMP는 하나뿐입니다. 부호 없는 수를 비교했으면 JA와 JB, 부호 있는 수를 비교했으면 JG와 JL을 씁니다. 어느 쪽인지는 코드를 쓰는 사람이 정합니다.",
+    compare: {
+      title: "C로 쓰면",
+      code: `(unsigned char)200 > (unsigned char)100 // 참
+(signed char)200 > (signed char)100 // 거짓, 200은 -56`,
+    },
+    code: `MOV R0, 200
+MOV R1, 100
+CMP R0, R1
+JA above ; 부호 없는 비교
+JMP second
+above: MOV R2, 1
+second: CMP R0, R1
+JG greater ; 부호 있는 비교
+HLT
+greater: MOV R3, 1
+HLT`,
+    hint: "200의 맨 앞 비트는 1입니다. 부호 있는 수로 읽으면 몇일까요?",
+    goal: "R3", answer: 0, why: "부호 없이 보면 200이 커서 JA는 이동합니다. 부호 있게 보면 200은 −56이라 JG는 이동하지 않습니다.",
   },
   {
     id: "swap", concept: "스택과 호출", name: "스택으로 두 값 바꾸기",
@@ -198,6 +262,21 @@ RET 2`,
     goal: "R0", answer: 11, why: "첫 번째 인수 5와 두 번째 인수 6을 더합니다. RET 2가 복귀 주소와 인수 두 칸을 모두 꺼냅니다.",
   },
   {
+    id: "pushf", concept: "스택과 호출", name: "PUSHF로 플래그 보관하기",
+    bridge: "x86의 PUSHF는 플래그 레지스터를 통째로 스택에 넣습니다. 여기에서는 네 플래그를 한 바이트로 묶어 넣습니다. 다른 계산을 하는 동안 비교 결과를 지킬 때 씁니다.",
+    code: `MOV R0, 5
+CMP R0, 5
+PUSHF ; 비교 결과를 보관
+ADD R0, 1 ; 플래그가 바뀜
+POPF ; 비교 결과를 되돌림
+JE same
+HLT
+same: MOV R1, 1
+HLT`,
+    hint: "ADD 바로 뒤에는 ZF가 0입니다. JE가 보는 ZF는 어느 때의 값일까요?",
+    goal: "R1", answer: 1, why: "POPF가 CMP 직후의 ZF 1을 되돌려 놓아서 JE가 이동합니다.",
+  },
+  {
     id: "upper", concept: "비트 마스크", name: "비트 5를 지워 대문자로 바꾸기",
     bridge: "x86에서는 문자와 16진수를 그대로 쓸 수 있습니다. 여기에서는 10진수 97과 223으로 적었습니다. AL에 해당하는 레지스터는 R0입니다.",
     compare: {
@@ -213,7 +292,7 @@ HLT`,
   },
   {
     id: "test", concept: "비트 마스크", name: "TEST로 홀짝 판별하기",
-    bridge: "x86의 ZF가 화면의 Z입니다. 마스크를 바꾸면 다른 비트도 같은 방법으로 검사할 수 있습니다.",
+    bridge: "TEST는 AND처럼 계산하지만 결과를 저장하지 않습니다. 마스크를 바꾸면 다른 비트도 같은 방법으로 검사할 수 있습니다.",
     code: `MOV R0, 13
 TEST R0, 1
 JZ even
@@ -221,8 +300,8 @@ MOV R1, 1 ; 홀수
 JMP done
 even: MOV R1, 2
 done: HLT`,
-    hint: "TEST는 AND 결과로 Z를 정하고 CF를 지웁니다. R0에는 결과를 쓰지 않습니다. 마지막 비트에 주목하세요.",
-    goal: "R1", answer: 1, why: "13의 마지막 비트가 1이므로 Z는 0입니다. JZ를 지나 홀수 경로로 진행합니다.",
+    hint: "TEST는 AND 결과로 ZF를 정하고 CF를 지웁니다. R0에는 결과를 쓰지 않습니다. 마지막 비트에 주목하세요.",
+    goal: "R1", answer: 1, why: "13의 마지막 비트가 1이므로 ZF는 0입니다. JZ를 지나 홀수 경로로 진행합니다.",
   },
   {
     id: "fast", concept: "시프트와 회전", name: "SHL로 빠르게 곱하기",
@@ -255,7 +334,7 @@ HLT`,
   },
   {
     id: "rotate", concept: "시프트와 회전", name: "ROL과 RCL 비교하기",
-    bridge: "ROL과 RCL을 같은 입력에 적용합니다. STC로 RCL 직전의 CF를 지정합니다. x86과 마찬가지로 회전은 Z를 바꾸지 않습니다.",
+    bridge: "ROL과 RCL을 같은 입력에 적용합니다. STC로 RCL 직전의 CF를 지정합니다. x86과 마찬가지로 회전은 ZF를 바꾸지 않습니다.",
     code: `MOV R0, 129
 MOV R1, R0
 ROL R0, 2
@@ -476,6 +555,44 @@ HLT`,
     goal: "R0", answer: 51, why: "3의 하위 비트가 그대로 남아 00110011이 됩니다. 주소 32~34에는 49, 50, 51이 저장됩니다.",
   },
   {
+    id: "copy", concept: "배열과 문자", name: "REP MOVSB로 문자열 복사하기",
+    bridge: "x86은 ESI, EDI, ECX를 씁니다. 여기에서는 R1이 읽을 곳, R2가 쓸 곳, R3이 횟수입니다. x86은 방향 플래그(DF)로 주소를 줄여 갈 수도 있지만 이 CPU는 늘리기만 합니다.",
+    compare: {
+      title: "x86으로 쓰면",
+      code: `mov esi, OFFSET source
+mov edi, OFFSET target
+mov ecx, LENGTHOF source
+cld
+rep movsb`,
+    },
+    code: `source BYTE "CPU!"
+target BYTE 4 DUP(?)
+
+MOV R1, OFFSET source
+MOV R2, OFFSET target
+MOV R3, LENGTHOF source
+REP MOVSB ; R3번 복사
+MOV R0, target+2
+HLT`,
+    hint: "target+2에는 source의 세 번째 글자가 복사됩니다. 대문자 A의 ASCII 코드는 65입니다.",
+    goal: "R0", answer: 85, why: "세 번째 글자는 U입니다. A가 65이므로 스무 글자 뒤의 U는 85입니다.",
+  },
+  {
+    id: "find", concept: "배열과 문자", name: "REPNE SCASB로 글자 찾기",
+    bridge: "x86의 SCASB는 AL을 EDI가 가리키는 칸과 비교합니다. 여기에서는 R0과 R2가 그 역할을 합니다. REPNE는 두 값이 다른 동안 되풀이합니다.",
+    code: `text BYTE "HELLO"
+
+MOV R0, 'L'
+MOV R2, OFFSET text
+MOV R3, LENGTHOF text
+REPNE SCASB ; 다른 동안 반복
+JNE none ; 끝까지 없었음
+DEC R2 ; 지나친 한 칸을 되돌림
+none: HLT`,
+    hint: "SCASB는 비교한 다음 R2를 늘립니다. 찾은 순간 R2는 어디를 가리킬까요?",
+    goal: "R2", answer: 2, why: "세 번째 글자에서 같아져 멈춥니다. 그때 R2는 이미 3이므로 DEC로 2번 칸으로 되돌립니다.",
+  },
+  {
     id: "matrix", concept: "배열과 문자", name: "2차원 배열의 행과 열 찾기",
     bridge: "3행 5열 BYTE 표를 주소 150부터 저장합니다. x86에서 [EBX+ESI]로 읽듯이 [R1+R2]로 읽습니다. 원소 크기가 1바이트라 열 인덱스를 그대로 더합니다.",
     compare: {
@@ -552,7 +669,7 @@ export function findExample(code: string): Example | undefined {
 
 export function goalValue(cpu: CpuState, goal: Goal) {
   if (goal === "SP") return cpu.sp;
-  if (goal === "CF") return Number(cpu.carry);
-  if (goal === "Z") return Number(cpu.zero);
-  return cpu.registers[goal];
+  const flag = FLAGS.find(({ name }) => name === goal);
+  if (flag) return Number(cpu[flag.key]);
+  return cpu.registers[goal as RegisterName];
 }

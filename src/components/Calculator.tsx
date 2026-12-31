@@ -1,6 +1,6 @@
 import { useImperativeHandle, useRef, useState, type Ref } from "react";
 import { signedByte } from "@/lib/cpu/state";
-import { withMinus } from "@/lib/flags";
+import { withMinus } from "@/lib/korean";
 import {
   calculateFlags, divideByTwo, formatByte, parseBase, parseByte, toBinary, toHex, type Base,
 } from "@/lib/number";
@@ -261,7 +261,7 @@ function FlagResult({ op, a, b }: { op: "ADD" | "SUB"; a: number; b: number }) {
         ))}
       </dl>
       <p className="tool-note">
-        ZF와 CF는 시뮬레이터의 Z, CF와 같습니다. SF와 OF는 실제 x86에 있는 플래그이고, 이 시뮬레이터의 CPU에는 없습니다.
+        CF는 부호 없는 계산이, OF는 부호 있는 계산이 8비트를 벗어났는지 알려 줍니다. 시뮬레이터의 플래그와 같은 규칙입니다.
       </p>
     </>
   );

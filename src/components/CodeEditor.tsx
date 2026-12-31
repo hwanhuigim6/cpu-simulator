@@ -1,7 +1,7 @@
 "use client";
 
-import { memo, useEffect, useRef } from "react";
-import { highlightLine, type TokenKind } from "@/lib/highlight";
+import { memo, useEffect, useMemo, useRef } from "react";
+import { findNames, highlightLine, type TokenKind } from "@/lib/highlight";
 import { splitLines } from "@/lib/simulator";
 
 const MIN_LINES = 8;
@@ -41,6 +41,8 @@ export function CodeEditor(props: Props) {
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const errors = new Set(errorLines);
+  // 실행 중에는 코드가 그대로이므로 같은 Set을 넘겨서 모든 행을 다시 그리지 않게 한다.
+  const names = useMemo(() => findNames(code), [code]);
   const lines = splitLines(code);
   while (lines.length < MIN_LINES) lines.push("");
 
@@ -80,6 +82,7 @@ export function CodeEditor(props: Props) {
                   key={index}
                   line={line}
                   text={text}
+                  names={names}
                   isNext={line === nextLine}
                   isError={isError}
                   isReturn={returnLines.includes(line)}
@@ -108,24 +111,27 @@ export function CodeEditor(props: Props) {
   );
 }
 
-type LineProps = { line: number; text: string; isNext: boolean; isError: boolean; isReturn: boolean; note: string };
+type LineProps = {
+  line: number; text: string; names: ReadonlySet<string>; isNext: boolean; isError: boolean; isReturn: boolean; note: string;
+};
 
 /** 자동 실행 중에는 1초에 여러 번 다시 그린다. 달라진 행만 그리도록 memo로 감싼다. */
-const Line = memo(function Line({ line, text, isNext, isError, isReturn, note }: LineProps) {
+const Line = memo(function Line({ line, text, names, isNext, isError, isReturn, note }: LineProps) {
   return (
     <div data-row={line} className={`code-line ${isNext ? "active" : ""}`}>
       <span
         data-spot={`line-${line}`}
         className={`source-text ${isError ? "underline decoration-pen decoration-wavy decoration-2 underline-offset-4" : ""}`}
       >
-        {highlightLine(text).map((token, index) => (
+        {highlightLine(text, names).map((token, index) => (
           <span key={index} className={TOKEN_COLORS[token.kind]}>
             {token.text}
           </span>
         ))}
       </span>
       {isReturn && <span className="return-tag">돌아올 곳</span>}
-      {isNext && <span className="next-tag">다음 줄</span>}
+      {/* REP처럼 같은 줄을 다시 실행할 때는 메모만 쓴다. 다음 줄인 것은 형광펜으로 알 수 있다. */}
+      {isNext && note === "" && <span className="next-tag">다음 줄</span>}
       {note !== "" && (
         // 코드가 길어 가로로 밀어 보는 중에도 메모는 오른쪽 끝에 남는다.
         <span className="line-note">

@@ -114,9 +114,10 @@ h1 { font-size: 21px; font-weight: 750; letter-spacing: -.055em; }
 }
 .next-tag { color: var(--marker-ink); }
 .line-note { position: sticky; right: 0; z-index: 1; color: var(--pen); background: var(--paper); font-size: 15px; }
+/* 설명이 한 줄이든 두 줄이든 아래가 움직이지 않게 두 줄 자리를 비워 둔다. */
 .guide {
-  flex: 1; display: grid; align-content: center; gap: 6px; padding: 15px 21px; line-height: 1.65;
-  min-height: 90px; font-size: 15px; overflow-wrap: anywhere;
+  flex: 1; display: grid; align-content: start; gap: 6px; padding: 15px 21px; line-height: 1.65;
+  min-height: 142px; font-size: 15px; overflow-wrap: anywhere;
 }
 .first-tip, .guide-label, .model-note { color: var(--muted); font-size: 14px; }
 .guide-label strong { color: var(--ink); padding: 0 5px; }
@@ -179,7 +180,7 @@ h1 { font-size: 21px; font-weight: 750; letter-spacing: -.055em; }
 .history p { padding: 4px 21px 20px; }
 .history ol { margin: 0 21px 10px; }
 .history li {
-  display: grid; grid-template-columns: 66px 45px 51px 1fr 34px; align-items: center;
+  display: grid; grid-template-columns: 66px 45px 66px 1fr 34px; align-items: center;
   min-height: 42px; border-top: 1px solid var(--subtle); font-size: 14px; font-variant-numeric: tabular-nums;
 }
 .history li > span:nth-child(-n+2) { color: var(--muted); font-size: 12px; }
@@ -188,7 +189,8 @@ h1 { font-size: 21px; font-weight: 750; letter-spacing: -.055em; }
 .storage { display: grid; align-self: start; grid-template-columns: minmax(0, 1fr) 149px; }
 .memory, .stack { min-width: 0; padding: 0 17px 16px; }
 .storage .section-title { padding: 0; }
-.memory-scroll { max-width: 100%; overflow-x: auto; }
+/* 표 안의 sr-only 글자가 잘리지 않고 화면 폭을 늘리므로 기준을 여기에 둔다. */
+.memory-scroll { position: relative; max-width: 100%; overflow-x: auto; }
 .memory table {
   width: 100%; min-width: 388px; border-collapse: collapse; table-layout: fixed;
   font-size: 11px; text-align: center; font-variant-numeric: tabular-nums;
@@ -296,7 +298,7 @@ footer { padding-block: 20px 32px; color: var(--muted); font-size: 12px; line-he
   .gutter > div { padding: 0 9px; }
   .source-text, .code-input { padding-left: 10px; }
   .next-tag, .line-note { font-size: 12px; }
-  .guide { padding: 12px 14px; font-size: 14px; }
+  .guide { padding: 12px 14px; min-height: 129px; font-size: 14px; }
   .first-tip { align-items: flex-start; }
   .first-tip svg { margin-top: 3px; }
   .bits { gap: 2px; }
@@ -315,7 +317,7 @@ footer { padding-block: 20px 32px; color: var(--muted); font-size: 12px; line-he
   .specials small { font-size: 11px; }
   .prediction form { padding-inline: 14px; font-size: 14px; }
   .history ol { margin-inline: 12px; }
-  .history li { grid-template-columns: 48px 33px 40px 1fr 32px; font-size: 12px; }
+  .history li { grid-template-columns: 46px 31px 54px 1fr 32px; font-size: 12px; }
   .history li > span:nth-child(-n+2) { font-size: 10px; }
   .history p { padding-inline: 14px; }
   .storage { display: flex; flex-direction: column; }

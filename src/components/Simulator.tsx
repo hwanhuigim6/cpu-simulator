@@ -6,6 +6,7 @@ import { useFlight } from "@/hooks/useFlight";
 import { useSimulator } from "@/hooks/useSimulator";
 import { useProgram } from "@/hooks/useProgram";
 import { usesCall } from "@/lib/calls";
+import type { DataName } from "@/lib/cpu/types";
 import { noteStep } from "@/lib/explain";
 import { explainFlags } from "@/lib/flags";
 import { getFlight } from "@/lib/flight";
@@ -15,7 +16,7 @@ import { CodeEditor } from "./CodeEditor";
 import { ControlBar } from "./ControlBar";
 import { HistoryPanel } from "./HistoryPanel";
 import { Icon } from "./Icon";
-import { LessonMemory } from "./ConceptNotes";
+import { DataPanel, LessonMemory } from "./ConceptNotes";
 import { Lessons, Prediction } from "./Lessons";
 import { MemoryPanel } from "./MemoryPanel";
 import { NoticeBar } from "./NoticeBar";
@@ -25,21 +26,25 @@ import { StepGuide } from "./StepGuide";
 import { ThemeToggle } from "./ThemeToggle";
 
 const GUIDE_ID = "code-guide";
+/** 매번 새 배열을 만들면 메모리 256칸을 다시 그리므로 하나를 계속 쓴다. */
+const NO_DATA: readonly DataName[] = [];
 
 export function Simulator() {
   const controls = useSimulator(EXAMPLES[0].code);
-  const { simulator, nextLine, lastStep, change } = controls;
+  const { simulator, nextLine, lastStep, changes } = controls;
   const { code, parsed, cpu, running, runtimeError, motionId, stepCount, history } = simulator;
   const { openCode, share, offline, notice, setNotice } = useProgram(code, controls.edit);
   const example = findExample(code);
   const calculator = useRef<CalculatorHandle>(null);
   const program = parsed.ok ? parsed.program : [];
+  const data = parsed.ok ? parsed.data : NO_DATA;
   const hasCall = usesCall(code);
   const errors = !parsed.ok ? parsed.errors : runtimeError ? [runtimeError] : [];
   const status = errors.length ? "오류" : cpu.halted ? "실행 완료"
     : running ? "실행 중" : stepCount ? "일시 정지" : "준비";
   const op = lastStep?.instruction.op;
-  const changed = change?.kind === "memory" ? change.address : null;
+  const stored = changes.find((change) => change.kind === "memory");
+  const changed = stored?.kind === "memory" ? stored.address : null;
   useFlight(motionId, lastStep && getFlight(lastStep.instruction, lastStep.before, cpu));
 
   /** 계산기가 화면을 가리는 동안 프로그램이 저 혼자 진행되지 않게 멈춘다. */
@@ -91,7 +96,7 @@ export function Simulator() {
             </div>
             <CodeEditor code={code} nextLine={runtimeError ? null : nextLine}
               lastLine={lastStep?.instruction.line ?? null}
-              lastNote={lastStep ? noteStep(lastStep.instruction, lastStep.before, cpu, change, program) : ""}
+              lastNote={lastStep ? noteStep(lastStep.instruction, lastStep.before, cpu, changes, program) : ""}
               errorLines={errors.flatMap((error) => error.line ?? [])}
               addresses={hasCall ? new Map(program.map(({ line }, address) => [line, address])) : null}
               returnLines={cpu.calls.flatMap(({ slot }) => program[cpu.memory[slot]]?.line ?? [])}
@@ -108,14 +113,15 @@ export function Simulator() {
           </div>
           <div className="data-area">
             {hasCall && <CallPanel code={code} program={program} cpu={cpu} />}
+            {data.length > 0 && <DataPanel data={data} memory={cpu.memory} changed={changed} />}
             {example && <LessonMemory example={example} cpu={cpu} changed={changed} />}
             <div className="panel storage">
-              <MemoryPanel memory={cpu.memory} sp={cpu.sp} changed={changed} motionId={changed === null ? 0 : motionId} />
-              <StackPanel cpu={cpu} isPushed={motionId > 0 && (op === "PUSH" || op === "CALL")} />
+              <MemoryPanel memory={cpu.memory} sp={cpu.sp} data={data} changed={changed} motionId={changed === null ? 0 : motionId} />
+              <StackPanel cpu={cpu} isPushed={motionId > 0 && (op === "PUSH" || op === "PUSHF" || op === "CALL")} />
             </div>
           </div>
         </div>
-        <footer>학습용 8비트 CPU · R0~R3과 메모리는 0~255의 10진수로 입력합니다. 실제 x86 명령을 이 CPU에 맞게 단순화했습니다.</footer>
+        <footer>학습용 8비트 CPU · R0~R3과 메모리 한 칸은 모두 8비트입니다. 실제 x86 명령을 이 CPU에 맞게 단순화했습니다.</footer>
       </main>
     </>
   );

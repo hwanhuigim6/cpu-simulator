@@ -23,7 +23,7 @@ function lastOf(code: string, count: number): CpuState {
 }
 
 describe("처음 상태", () => {
-  it("레지스터와 메모리는 0, SP는 256, Z는 꺼짐이다", () => {
+  it("레지스터와 메모리는 0, SP는 256, ZF는 꺼짐이다", () => {
     const state = createInitialState();
     expect(state.registers).toEqual({ R0: 0, R1: 0, R2: 0, R3: 0 });
     expect(state.memory).toHaveLength(256);
@@ -39,13 +39,13 @@ describe("계산", () => {
     expect(state.zero).toBe(false);
   });
 
-  it("255 + 1은 0이 되고 Z가 켜진다", () => {
+  it("255 + 1은 0이 되고 ZF가 켜진다", () => {
     const state = lastOf("MOV R0, 255\nADD R0, 1", 2);
     expect(state.registers.R0).toBe(0);
     expect(state.zero).toBe(true);
   });
 
-  it("0 - 1은 255가 되고 Z는 꺼져 있다", () => {
+  it("0 - 1은 255가 되고 ZF는 꺼져 있다", () => {
     const state = lastOf("SUB R0, 1", 1);
     expect(state.registers.R0).toBe(255);
     expect(state.zero).toBe(false);
@@ -56,7 +56,7 @@ describe("계산", () => {
     expect(lastOf("MOV R0, 200\nSUB R0, R0", 2)).toMatchObject({ zero: true });
   });
 
-  it("MOV는 켜진 Z도, 꺼진 Z도 바꾸지 않는다", () => {
+  it("MOV는 켜진 ZF도, 꺼진 ZF도 바꾸지 않는다", () => {
     expect(lastOf("SUB R0, 0\nMOV R1, 5", 2).zero).toBe(true);
     expect(lastOf("ADD R0, 1\nMOV R1, 0", 2).zero).toBe(false);
   });
@@ -126,25 +126,25 @@ function runToEnd(code: string): { state: CpuState; count: number } {
 }
 
 describe("비교와 이동", () => {
-  it("CMP는 값을 그대로 두고 Z만 바꾼다", () => {
+  it("CMP는 값을 그대로 두고 ZF만 바꾼다", () => {
     const same = lastOf("MOV R0, 5\nCMP R0, 5", 2);
     expect(same).toMatchObject({ zero: true, registers: { R0: 5 } });
     const different = lastOf("MOV R0, 5\nCMP R0, 6", 2);
     expect(different).toMatchObject({ zero: false, registers: { R0: 5 } });
   });
 
-  it("CMP 다음의 MOV는 Z를 지킨다", () => {
+  it("CMP 다음의 MOV는 ZF를 지킨다", () => {
     expect(lastOf("CMP R0, 0\nMOV R1, 5", 2)).toMatchObject({ zero: true, registers: { R1: 5 } });
   });
 
-  it("JNZ는 Z가 꺼져 있으면 이동하고 켜져 있으면 지나간다", () => {
+  it("JNZ는 ZF가 꺼져 있으면 이동하고 켜져 있으면 지나간다", () => {
     const code = (value: number) => `CMP R0, ${value}\nJNZ end\nMOV R1, 1\nend: HLT`;
     expect(lastOf(code(1), 2).pc).toBe(3);
     expect(lastOf(code(0), 2).pc).toBe(2);
   });
 
   it("5부터 1까지 더하면 18단계 만에 15가 된다", () => {
-    const code = "MOV R0, 0\nMOV R1, 5\nloop:\nADD R0, R1\nSUB R1, 1\nJNZ loop\nHLT";
+    const code = "MOV R0, 0\nMOV R1, 5\nagain:\nADD R0, R1\nSUB R1, 1\nJNZ again\nHLT";
     const { state, count } = runToEnd(code);
     expect(count).toBe(18);
     expect(state).toMatchObject({ registers: { R0: 15, R1: 0 }, zero: true, halted: true });
@@ -172,7 +172,7 @@ describe("메모리와 스택", () => {
     expect(state.memory[10]).toBe(42);
   });
 
-  it("메모리에서도 8비트로 계산하고 Z를 바꾼다", () => {
+  it("메모리에서도 8비트로 계산하고 ZF를 바꾼다", () => {
     const { state } = runToEnd("MOV R1, 200\nMOV [R1], 255\nADD [200], 1");
     expect(state.memory[200]).toBe(0);
     expect(state.zero).toBe(true);
@@ -190,7 +190,7 @@ describe("메모리와 스택", () => {
     expect(lastOf("PUSH 7\nMOV [255], 42\nPOP R0", 3).registers.R0).toBe(42);
   });
 
-  it("PUSH와 POP은 Z를 바꾸지 않는다", () => {
+  it("PUSH와 POP은 ZF를 바꾸지 않는다", () => {
     expect(lastOf("CMP R0, 0\nPUSH 5\nPOP R0", 3).zero).toBe(true);
   });
 

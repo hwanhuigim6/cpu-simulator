@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { changesBetween, loadSimulator, simulatorReducer } from "../../simulator";
 import { explainStep } from "../../explain";
-import { calculate, calculatePair, shiftBits, shouldJump } from "../alu";
+import { calculate, calculatePair, shiftBits } from "../alu";
+import { JUMPS } from "../jumps";
 import { parse } from "../parser";
 import { createInitialState, signedByte } from "../state";
-import { OP_NAMES } from "../types";
+import { OP_NAMES } from "../syntax";
 
 function run(code: string) {
   const start = loadSimulator(code);
@@ -19,8 +20,8 @@ describe("플래그와 분기", () => {
     for (let a = 0; a < 256; a++) {
       for (let b = 0; b < 256; b++) {
         const flags = calculate("CMP", a, b, false);
-        if (shouldJump("JBE", flags) !== (a <= b) || shouldJump("JA", flags) !== (a > b) ||
-            shouldJump("JAE", flags) !== (a >= b) || shouldJump("JB", flags) !== (a < b)) {
+        if (JUMPS.JBE.test(flags) !== (a <= b) || JUMPS.JA.test(flags) !== (a > b) ||
+            JUMPS.JAE.test(flags) !== (a >= b) || JUMPS.JB.test(flags) !== (a < b)) {
           throw Error(`CMP ${a}, ${b}`);
         }
         for (const carry of [false, true]) {
@@ -62,7 +63,7 @@ describe("이동과 회전", () => {
     for (const carry of [false, true]) {
       for (let n = 0; n < 256; n++) {
         for (let k = 0; k < 8; k++) {
-          const left = shiftBits("RCL", n, k, { carry, zero: true });
+          const left = shiftBits("RCL", n, k, { carry, zero: true, sign: false, overflow: false });
           const right = shiftBits("RCR", left.value, k, left);
           if (right.value !== n || right.carry !== carry || !right.zero) throw Error(`${n},${k}`);
         }
@@ -165,14 +166,15 @@ describe("스택 인수, 주소 계산, 부호 확장", () => {
 
 describe("문법과 한 단계 설명", () => {
   it.each(["SHL R0, 8", "RCL R1, -1", "SHRD R0, 5, 2", "SAR R0, R1", "SHLD R0, R1",
-    "SHR 1, 3", "MOV R0, 0x10", "CALL", "JBE missing", "MUL 5", "NOT 3", "RET R0", "CLC 1",
+    "SHR 1, 3", "MOV R0, 0x10", "CALL", "JBE missing", "MUL 5", "NOT 3", "RET R0", "INC 5", "XCHG R0, 1",
+    "LEA R0, R1", "REP CMPSB", "REPE MOVSB", "REP", "LOOP", "POP 3", "CLC 1",
     "SHL R0,", "CMP [2], [3]", "JZ R0"])("%s은 거부한다", (code) => {
     expect(parse(code).ok).toBe(false);
   });
 
   it("모든 명령을 실행하고 한국어 설명을 만든다", () => {
     for (const op of OP_NAMES) {
-      const inputs = ["", " R0", " R0, 1", " R0, R2, 1", " done"];
+      const inputs = ["", " R0", " R0, 1", " R0, R2", " R0, [R2]", " R0, R2, 1", " done", " MOVSB", " SCASB"];
       const command = inputs.map((args) => `${op}${args}\ndone: HLT`).find((code) => parse(code).ok);
       if (!command) throw Error(op);
       const code = `MOV R0, 1\nPUSH 3\n${command}`;

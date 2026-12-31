@@ -1,6 +1,6 @@
 import { REGISTER_NAMES, type CpuState } from "@/lib/cpu/types";
 import { signedByte } from "@/lib/cpu/state";
-import type { FlagReport } from "@/lib/flags";
+import { FLAGS, type FlagReport } from "@/lib/flags";
 import { Icon } from "./Icon";
 
 const PLACE_VALUES = [128, 64, 32, 16, 8, 4, 2, 1];
@@ -59,8 +59,9 @@ export function RegisterPanel({ cpu, before, motionId, flags, onInspect }: Props
       <dl className="specials">
         <Special name="PC" label="다음 명령" value={cpu.pc} old={before?.pc} />
         <Special name="SP" label="스택 위치" value={cpu.sp} old={before?.sp} />
-        <Special name="Z" label="제로" value={Number(cpu.zero)} old={before && Number(before.zero)} />
-        <Special name="CF" label="캐리" value={Number(cpu.carry)} old={before && Number(before.carry)} />
+        {FLAGS.map(({ name, key, label }) => (
+          <Special key={name} name={name} label={label} value={Number(cpu[key])} old={before && Number(before[key])} />
+        ))}
       </dl>
       <FlagNote flags={flags} />
     </section>
@@ -70,9 +71,9 @@ export function RegisterPanel({ cpu, before, motionId, flags, onInspect }: Props
 function FlagNote({ flags }: { flags: FlagReport | null }) {
   return (
     <div className="flag-note">
-      {flags === null ? <p>명령을 실행하면 Z와 CF가 왜 그 값인지 여기에 나옵니다.</p>
+      {flags === null ? <p>명령을 실행하면 플래그가 왜 그 값인지 여기에 나옵니다.</p>
         : "note" in flags ? <p>{flags.note}</p>
-        : <><p><b>Z</b>{flags.zero}</p><p><b>CF</b>{flags.carry}</p></>}
+        : FLAGS.map(({ name }) => <p key={name}><b>{name}</b>{flags.reasons[name]}</p>)}
     </div>
   );
 }
